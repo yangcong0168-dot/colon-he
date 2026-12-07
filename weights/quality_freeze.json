@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-07T06:07:10.933827+00:00",
+  "endpoint": "public image sufficiency, partial-field grading and color release coverage",
+  "version": "ring_quality_release_v1",
+  "hash_convention": "SHA-256; Python and Markdown line endings canonicalized to LF, all other files as stored.",
+  "files": {
+    "QC_RELEASE.md": "ec0fd1de9bf5930c9ab7b2438a8612a854fe1fe0ebbc343a6b1d9a5ebb58b2dd",
+    "colon_he/analysis.py": "ac16cd6bc37a9b1f922b3df3b68bdad70f9c122f1eff679e9bc1da40c873b0c7",
+    "tools/audit_public_coverage.py": "dc12b624dd0fba4d9e969fc588f91f5badc3ce8fb8305af72d3d7d44ef295661",
+    "tests/test_analysis.py": "c36b1b2eaf0d63ab83c748d9d0c245d871efc0d7929b858f2d00d88af40af4ec",
+    "weights/camera_freeze.json": "c80225ecd87bab6a4f6901b31e22f27c651523d8df7021a0e7b24850bf1a3ab7",
+    "weights/impc_freeze.json": "3875edd6e793efd9018939d672a59cdefaa2edd227d284d54b356bf5199eda92"
+  }
+}

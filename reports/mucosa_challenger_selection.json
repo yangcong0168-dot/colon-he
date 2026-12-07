@@ -1,0 +1,8 @@
+{
+  "baseline_macro_dice": 0.7881971024209082,
+  "challenger_macro_dice": 0.8768477893628901,
+  "gain": 0.08865068694198186,
+  "min_gain": 0.02,
+  "deployed_backend": "context_unet",
+  "development_validation_reused": true
+}

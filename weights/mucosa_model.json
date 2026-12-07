@@ -1,0 +1,19 @@
+{
+  "backend": "context_unet",
+  "feature_version": "murine_he_multiscale_v1",
+  "grid_mpp": 3.0,
+  "network": "mucosa_context.npz",
+  "network_sha256": "85175396aa8a7de6e68829749fe7c12370e1bb6d4648e02ca5f2d6bcac9a3b9e",
+  "vote_threshold": 0.5,
+  "seed": 98117,
+  "steps": 850,
+  "validation_mouse_macro_dice": 0.8768477893628901,
+  "refit_mice": [
+    "002",
+    "005",
+    "013",
+    "016",
+    "077"
+  ],
+  "source": "Shan et al. (2021), https://doi.org/10.1371/journal.pone.0252429"
+}

@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-07T05:57:45.651751+00:00",
+  "endpoint": "conditional camera acquisition adapter for crypt segmentation",
+  "policy_version": "bright_glass_v1",
+  "hash_convention": "SHA-256; Python and Markdown line endings canonicalized to LF, all other files as stored.",
+  "files": {
+    "CAMERA_POLICY.md": "676df23c391f1c22ed7f26b297c3bf8fe2e5d6a183088fd113d894a76782e456",
+    "COLOR_STRESS.md": "80ac803720e36a88b41e0d4e1d3722b9848e90d1a80992667b27bacae75c6ab3",
+    "colon_he/camera.py": "dd1779cfd110f7c367224ad946552532aedd734436497c39a999e0389b1d1284",
+    "tools/camera_color_stress.py": "eca0107682e077633178ee028085b43ce4c77e991c7cefe02fdf2027df87c61d",
+    "tools/qualify_camera.py": "f310139b625d10fbb3a0dbc7a642cd234e46342aca0e8d040fe2daaeb1928404",
+    "tests/test_camera.py": "a148400583f1deaa01c0cc1afd94c27853866e57bdbba13cad6784fe483bbe92",
+    "weights/camera_policy.json": "09b9c072077ea37dc44ae4f20cd89bf422bb63b79389f81314e5e74813b4b48e",
+    "weights/analysis_freeze.json": "bab55db84ceeeb8f221a10b577912d91cc47271d434feb4c352ce7d808456d5f",
+    "reports/camera_color_summary.json": "4240e94540c5ada93e56c9a4e4deae8055e1771038467547a81b80a5c9910fa2",
+    "reports/camera_color_sections.csv": "0d477ee438acc584e2427066c1947aa2b9e3360fa647645502abde9e71f5b5aa",
+    "reports/camera_color_mice.csv": "b3a5fd7ec4a3dfb0bb6ff5622ec092a95629a86e4c94ec9ac74b47304d1ea9a5"
+  }
+}

@@ -1,0 +1,9 @@
+# Dim microscope illumination in transverse colon photographs
+
+This supplementary sensitivity analysis was designed after visual inspection of a low-exposure IMPC example. It does not change the original predictions, model selection, area quality checks or test-set performance tables.
+
+Use all four original Shan development-validation sections from mice 013 and 077 with expert mucosa and crypt masks. The released mucosa model was refitted on development animals, including these mice. The comparison measures the effect of a controlled image perturbation on the same tissue. It is not independent pixel validation.
+
+Apply three fixed multiplicative optical profiles to the unmodified RGB data. The native white point is 255 per channel. The dim neutral reference is (190,190,190), and the dim green reference is (178,200,172). A third condition uses the dim green profile and an additional radial light falloff that reaches 0.80 at the corners. Run each image first with ordinary release photometric processing and then with global white-point correction when all estimated glass channels are at least 100, the brightest channel is at most 235, and at least 5% of the sampled field is within 15 levels of the estimated glass in all channels. Retain missing values and unchanged cases. Use the same fixed crypt network, mucosa network and thresholds throughout.
+
+Prespecified outputs are expert-mucosa crypt Dice, automatic mucosa Dice, and absolute error in the percentage of mucosa occupied by crypts. Average first within each mouse. Compare synthetic images against the original manual masks. Save optional alternate overlays alongside the unmodified photograph for visual inspection on real images. No real IMPC photo in this experiment has an independent expert crypt outline. The alternate result remains outside the production statistics workflow.

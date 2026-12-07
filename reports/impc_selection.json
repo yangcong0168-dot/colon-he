@@ -1,0 +1,681 @@
+{
+  "candidates": [
+    {
+      "kind": "mean",
+      "feature_set": "texture",
+      "penalty": 0.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.83029657906328,
+        "single_section_mouse_macro_rmse": 0.9880424214417108,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.3489208633093525,
+        "distant_errors_mouse_macro": 0.1366906474820144,
+        "quadratic_weighted_kappa": 0.0,
+        "per_grade_recall": [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            0,
+            93,
+            0,
+            0
+          ],
+          [
+            0,
+            97,
+            0,
+            0
+          ],
+          [
+            0,
+            50,
+            0,
+            0
+          ],
+          [
+            0,
+            38,
+            0,
+            0
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            0.0,
+            46.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            48.5,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            25.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            19.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.6970146331914061,
+        "mouse_pooled_spearman": null
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "texture",
+      "penalty": 10.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.5022728097440894,
+        "single_section_mouse_macro_rmse": 0.6207854691721507,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.5143884892086331,
+        "distant_errors_mouse_macro": 0.01079136690647482,
+        "quadratic_weighted_kappa": 0.6935935706084959,
+        "per_grade_recall": [
+          0.5376344086021505,
+          0.6288659793814433,
+          0.52,
+          0.15789473684210525
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            50,
+            42,
+            1,
+            0
+          ],
+          [
+            22,
+            61,
+            14,
+            0
+          ],
+          [
+            0,
+            21,
+            26,
+            3
+          ],
+          [
+            0,
+            2,
+            30,
+            6
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            25.0,
+            21.0,
+            0.5,
+            0.0
+          ],
+          [
+            11.0,
+            30.5,
+            7.0,
+            0.0
+          ],
+          [
+            0.0,
+            10.5,
+            13.0,
+            1.5
+          ],
+          [
+            0.0,
+            1.0,
+            15.0,
+            3.0
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.3830817195796321,
+        "mouse_pooled_spearman": 0.8222373122414314
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "texture",
+      "penalty": 100.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.5478644645235936,
+        "single_section_mouse_macro_rmse": 0.6689677342389896,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.4676258992805755,
+        "distant_errors_mouse_macro": 0.025179856115107913,
+        "quadratic_weighted_kappa": 0.6182745900973367,
+        "per_grade_recall": [
+          0.44086021505376344,
+          0.6391752577319587,
+          0.48,
+          0.07894736842105263
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            41,
+            51,
+            1,
+            0
+          ],
+          [
+            20,
+            62,
+            15,
+            0
+          ],
+          [
+            1,
+            23,
+            24,
+            2
+          ],
+          [
+            0,
+            5,
+            30,
+            3
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            20.5,
+            25.5,
+            0.5,
+            0.0
+          ],
+          [
+            10.0,
+            31.0,
+            7.5,
+            0.0
+          ],
+          [
+            0.5,
+            11.5,
+            12.0,
+            1.0
+          ],
+          [
+            0.0,
+            2.5,
+            15.0,
+            1.5
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.4315707746125927,
+        "mouse_pooled_spearman": 0.7831673100423139
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "global",
+      "penalty": 10.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.39655566866709435,
+        "single_section_mouse_macro_rmse": 0.5434044492155621,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.6510791366906474,
+        "distant_errors_mouse_macro": 0.017985611510791366,
+        "quadratic_weighted_kappa": 0.7907667495464015,
+        "per_grade_recall": [
+          0.7634408602150538,
+          0.6494845360824743,
+          0.52,
+          0.5526315789473685
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            71,
+            20,
+            2,
+            0
+          ],
+          [
+            24,
+            63,
+            10,
+            0
+          ],
+          [
+            1,
+            21,
+            26,
+            2
+          ],
+          [
+            0,
+            2,
+            15,
+            21
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            35.5,
+            10.0,
+            1.0,
+            0.0
+          ],
+          [
+            12.0,
+            31.5,
+            5.0,
+            0.0
+          ],
+          [
+            0.5,
+            10.5,
+            13.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.0,
+            7.5,
+            10.5
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.3289234078399553,
+        "mouse_pooled_spearman": 0.852273032729142
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "global",
+      "penalty": 100.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.33937461208866726,
+        "single_section_mouse_macro_rmse": 0.464607967019464,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.7014388489208633,
+        "distant_errors_mouse_macro": 0.007194244604316547,
+        "quadratic_weighted_kappa": 0.8303227310757245,
+        "per_grade_recall": [
+          0.7956989247311828,
+          0.7422680412371134,
+          0.58,
+          0.5263157894736842
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            74,
+            18,
+            1,
+            0
+          ],
+          [
+            19,
+            72,
+            6,
+            0
+          ],
+          [
+            0,
+            20,
+            29,
+            1
+          ],
+          [
+            0,
+            1,
+            17,
+            20
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            37.0,
+            9.0,
+            0.5,
+            0.0
+          ],
+          [
+            9.5,
+            36.0,
+            3.0,
+            0.0
+          ],
+          [
+            0.0,
+            10.0,
+            14.5,
+            0.5
+          ],
+          [
+            0.0,
+            0.5,
+            8.5,
+            10.0
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.2811239710087305,
+        "mouse_pooled_spearman": 0.888598026940376
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "multiscale",
+      "penalty": 10.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.36269431289791537,
+        "single_section_mouse_macro_rmse": 0.5006728085018521,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.6798561151079137,
+        "distant_errors_mouse_macro": 0.014388489208633094,
+        "quadratic_weighted_kappa": 0.8162891427524568,
+        "per_grade_recall": [
+          0.7204301075268817,
+          0.6804123711340206,
+          0.58,
+          0.7105263157894737
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            67,
+            25,
+            1,
+            0
+          ],
+          [
+            21,
+            66,
+            10,
+            0
+          ],
+          [
+            0,
+            17,
+            29,
+            4
+          ],
+          [
+            0,
+            3,
+            8,
+            27
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            33.5,
+            12.5,
+            0.5,
+            0.0
+          ],
+          [
+            10.5,
+            33.0,
+            5.0,
+            0.0
+          ],
+          [
+            0.0,
+            8.5,
+            14.5,
+            2.0
+          ],
+          [
+            0.0,
+            1.5,
+            4.0,
+            13.5
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.3058350994557527,
+        "mouse_pooled_spearman": 0.8784394012194963
+      }
+    },
+    {
+      "kind": "ridge",
+      "feature_set": "multiscale",
+      "penalty": 100.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.3009444218353421,
+        "single_section_mouse_macro_rmse": 0.421878904085789,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.7194244604316546,
+        "distant_errors_mouse_macro": 0.0035971223021582736,
+        "quadratic_weighted_kappa": 0.8496454468971596,
+        "per_grade_recall": [
+          0.7526881720430108,
+          0.7731958762886598,
+          0.58,
+          0.6842105263157895
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            70,
+            23,
+            0,
+            0
+          ],
+          [
+            16,
+            75,
+            6,
+            0
+          ],
+          [
+            0,
+            18,
+            29,
+            3
+          ],
+          [
+            0,
+            1,
+            11,
+            26
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            35.0,
+            11.5,
+            0.0,
+            0.0
+          ],
+          [
+            8.0,
+            37.5,
+            3.0,
+            0.0
+          ],
+          [
+            0.0,
+            9.0,
+            14.5,
+            1.5
+          ],
+          [
+            0.0,
+            0.5,
+            5.5,
+            13.0
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.2527135156423231,
+        "mouse_pooled_spearman": 0.9117999102976042
+      }
+    },
+    {
+      "kind": "ordinal_neural",
+      "feature_set": "multiscale",
+      "penalty": 0.001,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.3439936910108362,
+        "single_section_mouse_macro_rmse": 0.4864229860032705,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.6942446043165468,
+        "distant_errors_mouse_macro": 0.02158273381294964,
+        "quadratic_weighted_kappa": 0.8387924919210459,
+        "per_grade_recall": [
+          0.9032258064516129,
+          0.5257731958762887,
+          0.5,
+          0.868421052631579
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            84,
+            8,
+            1,
+            0
+          ],
+          [
+            26,
+            51,
+            16,
+            4
+          ],
+          [
+            0,
+            13,
+            25,
+            12
+          ],
+          [
+            0,
+            1,
+            4,
+            33
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            42.0,
+            4.0,
+            0.5,
+            0.0
+          ],
+          [
+            13.0,
+            25.5,
+            8.0,
+            2.0
+          ],
+          [
+            0.0,
+            6.5,
+            12.5,
+            6.0
+          ],
+          [
+            0.0,
+            0.5,
+            2.0,
+            16.5
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.2753097336029854,
+        "mouse_pooled_spearman": 0.9109361720865505
+      }
+    },
+    {
+      "kind": "fine_tuned_ring",
+      "feature_set": "whole_ring",
+      "penalty": 0.0,
+      "metrics": {
+        "n_mice": 139,
+        "n_sections": 278,
+        "single_section_mouse_macro_mae": 0.31163691561267104,
+        "single_section_mouse_macro_rmse": 0.42998940170644007,
+        "exact_rounded_grade_accuracy_mouse_macro": 0.697841726618705,
+        "distant_errors_mouse_macro": 0.014388489208633094,
+        "quadratic_weighted_kappa": 0.8367167137770273,
+        "per_grade_recall": [
+          0.9247311827956989,
+          0.5360824742268041,
+          0.56,
+          0.7368421052631579
+        ],
+        "confusion_image_counts_true_rows": [
+          [
+            86,
+            7,
+            0,
+            0
+          ],
+          [
+            39,
+            52,
+            6,
+            0
+          ],
+          [
+            1,
+            19,
+            28,
+            2
+          ],
+          [
+            0,
+            3,
+            7,
+            28
+          ]
+        ],
+        "confusion_mouse_weights_true_rows": [
+          [
+            43.0,
+            3.5,
+            0.0,
+            0.0
+          ],
+          [
+            19.5,
+            26.0,
+            3.0,
+            0.0
+          ],
+          [
+            0.5,
+            9.5,
+            14.0,
+            1.0
+          ],
+          [
+            0.0,
+            1.5,
+            3.5,
+            14.0
+          ]
+        ],
+        "mouse_pooled_prediction_mae": 0.2552913876504992,
+        "mouse_pooled_spearman": 0.9138197239236339
+      }
+    }
+  ],
+  "incomplete_candidates": [],
+  "selected": {
+    "kind": "ridge",
+    "feature_set": "multiscale",
+    "penalty": 100.0
+  },
+  "endpoint": "section",
+  "train_mice": 441,
+  "val_mice": 139,
+  "train_sections": 882,
+  "val_sections": 278
+}

@@ -1,0 +1,14 @@
+# Source attribution and redistribution
+
+The repository contains project code, numeric parameter files fitted in this project, source-specific measures, and illustrated examples with individual attributions. The large raw cohorts live outside the repository. The release downloader verifies the following third-party weights on the recipient’s machine.
+
+| Material | Reference and terms |
+|---|---|
+| Original gland U-Net and Shan H&E archive | Shan et al., *PLoS ONE* (2021). The paper is CC BY. OSF supplies the original authors’ downloadable HDF5, masks and images. Consult the posted terms before redistributing the OSF archive or original weights. [Paper](https://doi.org/10.1371/journal.pone.0252429) · [OSF](https://osf.io/s93hw/) |
+| Mouse-level epithelial reference | Digitized numeric values from Shan et al., Fig. 9b, including color-resolution uncertainty. [Original figure](https://doi.org/10.1371/journal.pone.0252429.g009) |
+| Frozen ImageNet encoder | Keras Applications MobileNetV3Small, ImageNet, no classifier top. The installed TensorFlow and Keras software identify their source license as Apache 2.0. The downloader retrieves the pretrained coefficients from Keras' TensorFlow-hosted distribution and verifies their SHA-256. [Application documentation](https://keras.io/api/applications/mobilenet/) · [Keras source license](https://github.com/keras-team/keras/blob/master/LICENSE) · [Original weights](https://storage.googleapis.com/tensorflow/keras-applications/mobilenet_v3/weights_mobilenet_v3_small_224_1.0_float_no_top_v2.h5) |
+| IMPC / Wellcome Sanger Institute 3i H&E and phenotypes | Data from the International Mouse Phenotyping Consortium, Wellcome Sanger Institute, 3i consortium, BioImage Archive accession S-BIAD3147 (CC BY 4.0). Source photos and annotations are credited by accession, observation ID, mouse and section. [BioImage Archive](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147) · [Study methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7338221/) · [Protocol 235](https://web.mousephenotype.org/impress/pdf?procID=235) |
+| Independent published DSS rings | Dicker et al., *Frontiers in Immunology* (2022), CC BY. Where included, the field is cropped from the source figure, with software-generated overlay. [Paper](https://doi.org/10.3389/fimmu.2022.1034648) |
+| Mouse 621 longitudinal field in the companion demonstration | Kobayashi et al., mouse colitis histopathology and associated Figshare archive, CC0 1.0. The companion field is a calibrated crop of the original mouse 621 TIFF. The source has no human-drawn individual-gland mask for that field. [Archive and terms](https://doi.org/10.25452/figshare.plus.20425416.v1) · [Study](https://doi.org/10.1371/journal.pone.0268954) |
+
+Source attribution for each shipped tissue image is recorded next to the example.

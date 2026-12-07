@@ -1,0 +1,7 @@
+{
+  "n_mice": 5,
+  "n_images": 28,
+  "spearman": 0.34412360080584264,
+  "p_exact_two_sided": 0.65,
+  "method": "Permute labels at mouse level; distinct source scales permit rank agreement only."
+}

@@ -1,0 +1,127 @@
+{
+  "input_name": "impc_ring.jpg",
+  "input_sha256": "6219e9743ce93023ef30fb7d48f60d84467c44701b3379b434178cc19afa5812",
+  "model_signature": "817f4d7cf2c09df6a41400b9782c01bdc82f6aa9629c97be1b23d6c81f1cb9af",
+  "source_size_px": [
+    3664,
+    2748
+  ],
+  "source_mpp_x": 0.5847953216374269,
+  "source_mpp_y": 0.5847953216374269,
+  "scale_source": "embedded_density",
+  "mask_size_px": [
+    4285,
+    3214
+  ],
+  "mask_mpp_x": 0.5000443543709526,
+  "mask_mpp_y": 0.5000054585748752,
+  "measurement_status": "review_mucosa_extent",
+  "mucosa_area_mm2": 3.435419725985533,
+  "crypt_area_mm2": 0.0,
+  "crypt_area_pct": null,
+  "gland_backend": "shan",
+  "gland_threshold_u8_strict_gt": 127,
+  "injury": {
+    "endpoint": "Shan mouse-average epithelial-change z-score estimated from one section",
+    "score_z": 1.6847665446628666,
+    "band": "higher",
+    "status": "exploratory_internal",
+    "scale": "published cohort, lower < -0.5; higher > 0.5",
+    "reference_unit": "mouse",
+    "input_unit": "one cross-section",
+    "tissue_fields": 24
+  },
+  "qc_flags": [
+    "no_detected_crypts",
+    "mucosa_on_image_edge",
+    "review_mucosa_extent"
+  ],
+  "impc_epithelial_injury": {
+    "score": 2.6766042924568385,
+    "grade": 3,
+    "scale": [
+      0,
+      3
+    ],
+    "endpoint": "\u540c\u9f20\u540c\u5f20\u5207\u7247\u7684\u4e0a\u76ae\u8bc4\u5206",
+    "status": "exploratory_original_scale"
+  },
+  "impc_model_sha256": "da5d82ebbfc297f2c4f7f7762b2012f76d2f38a5f123655ba9a8517a13598e9a",
+  "crypt_component_count": 0,
+  "raw_crypt_area_pct": 0.0,
+  "camera_color": {
+    "version": "bright_glass_v1",
+    "decision": "unchanged",
+    "strong_cast": false,
+    "stable_glass": true,
+    "glass_fraction": 0.13589179127851306,
+    "bright_glass_rgb": [
+      172.0,
+      177.0,
+      155.0
+    ],
+    "gains_rgb": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "corrected": false,
+    "development_gate_passed": true,
+    "segmentation_settings_verified": true,
+    "baseline_model_signature": "a0c4a8079f3310ab8f2b4c158a6ba6b8478b5b218fa953fada75ab21a8cb4989",
+    "baseline_qc_flags": [
+      "no_detected_crypts",
+      "mucosa_on_image_edge"
+    ],
+    "raw_measurements": {
+      "measurement_status": "available",
+      "mucosa_area_mm2": 3.435419725985533,
+      "crypt_area_mm2": 0.0,
+      "crypt_area_pct": 0.0,
+      "crypt_component_count": 0
+    },
+    "injury_model_inputs": "original image with each grade model's own preprocessing"
+  },
+  "image_quality": {
+    "version": "ring_quality_release_v1",
+    "precheck": {
+      "texture_fraction": 0.6260274237530702,
+      "positive_grid_cells": 16,
+      "bright_glass_rgb": [
+        172.0,
+        178.0,
+        155.0
+      ],
+      "preview_size_px": [
+        384,
+        288
+      ],
+      "sufficient": true
+    },
+    "acquisition_model_signature": "e045cbab8a9fdbe20cfd4b94df76b79c06bbd1a83f54aedc797425ed9314c175",
+    "short_side_um": 1607.017543859649,
+    "partial_field": false,
+    "camera_decision": "unchanged",
+    "shan_withheld_reason": null,
+    "impc_withheld_reason": null,
+    "acquisition_measurement_status": "available",
+    "public_shan_status": "exploratory_internal",
+    "public_impc_status": "exploratory_original_scale"
+  },
+  "structural_qc": {
+    "version": "structural_extent_release_v1",
+    "input_model_signature": "450745b46fd55a581cb8c02d333f989c0463fc51654ee3f36883033619d91d5a",
+    "measurement_status_before_review": "available",
+    "mask_grid_area_mm2": 3.443340515030265,
+    "mucosa_frame_fraction": 0.9976996788408937,
+    "bright_glass_grid_fraction": 0.13589179127851306,
+    "review_triggered": true
+  },
+  "unreviewed_crypt_area_pct": 0.0,
+  "crypt_detection_review": {
+    "version": "zero_crypt_detection_review_v1",
+    "input_model_signature": "e2cf28f832ee7064a694626ff996be9709cdda55d1f1c676fd942f451b9975dd",
+    "no_crypts_in_predicted_mucosa": true,
+    "measurement_status_before_review": "review_mucosa_extent"
+  }
+}

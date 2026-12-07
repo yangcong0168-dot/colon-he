@@ -1,0 +1,163 @@
+{
+  "n_photos": 74,
+  "n_mice": 37,
+  "n_grades_released": 74,
+  "release_fraction": 1.0,
+  "mice_with_any_released": 37,
+  "mice_with_all_released": 37,
+  "n_photo_scale_bar": 74,
+  "n_photo_fallback_requested": 0,
+  "reasons": {
+    "released": 74
+  },
+  "camera_decisions": {
+    "corrected": 38,
+    "unchanged": 36
+  },
+  "all_scored": {
+    "n_mice": 37,
+    "n_sections": 74,
+    "single_section_mouse_macro_mae": 0.4580302763600724,
+    "single_section_mouse_macro_rmse": 0.6397673690494579,
+    "exact_rounded_grade_accuracy_mouse_macro": 0.5945945945945946,
+    "distant_errors_mouse_macro": 0.05405405405405406,
+    "quadratic_weighted_kappa": 0.7656462072085658,
+    "per_grade_recall": [
+      0.45,
+      0.7222222222222222,
+      0.7272727272727273,
+      0.56
+    ],
+    "confusion_image_counts_true_rows": [
+      [
+        9,
+        10,
+        1,
+        0
+      ],
+      [
+        3,
+        13,
+        2,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        14
+      ]
+    ],
+    "confusion_mouse_weights_true_rows": [
+      [
+        4.5,
+        5.0,
+        0.5,
+        0.0
+      ],
+      [
+        1.5,
+        6.5,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.5,
+        4.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.5,
+        4.0,
+        7.0
+      ]
+    ],
+    "mouse_pooled_prediction_mae": 0.3527028187341471,
+    "mouse_pooled_spearman": 0.8641975811586585
+  },
+  "grade_released_only": {
+    "n_mice": 37,
+    "n_sections": 74,
+    "single_section_mouse_macro_mae": 0.4580302763600724,
+    "single_section_mouse_macro_rmse": 0.6397673690494579,
+    "exact_rounded_grade_accuracy_mouse_macro": 0.5945945945945946,
+    "distant_errors_mouse_macro": 0.05405405405405406,
+    "quadratic_weighted_kappa": 0.7656462072085658,
+    "per_grade_recall": [
+      0.45,
+      0.7222222222222222,
+      0.7272727272727273,
+      0.56
+    ],
+    "confusion_image_counts_true_rows": [
+      [
+        9,
+        10,
+        1,
+        0
+      ],
+      [
+        3,
+        13,
+        2,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        14
+      ]
+    ],
+    "confusion_mouse_weights_true_rows": [
+      [
+        4.5,
+        5.0,
+        0.5,
+        0.0
+      ],
+      [
+        1.5,
+        6.5,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.5,
+        4.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.5,
+        4.0,
+        7.0
+      ]
+    ],
+    "mouse_pooled_prediction_mae": 0.3527028187341471,
+    "mouse_pooled_spearman": 0.8641975811586585
+  },
+  "study": "replication",
+  "source": "IMPC S-BIAD3147",
+  "published_scorer_sha256": "da5d82ebbfc297f2c4f7f7762b2012f76d2f38a5f123655ba9a8517a13598e9a",
+  "camera_policy_signature": "9f1ecb44b15bc6f21aa795eb324e33acbf3b26812ced9fcf6353f23aa459df96",
+  "annotated_sections_sha256": "9857874a16a7be6166ff7c030aba7300cfdafa1f5616401d648d81aaf338ad7e",
+  "locked_predictions_sha256": "07b5d9298aab72c4dbdf2b0247ae83c538dcad78cdf25d47d54a9b533d876413",
+  "original_results_sha256": "874369c20990fc6db0e8b17fc1904c8f984b3b1b71f710ac56e44c057af7e19d",
+  "pixel_audit_sha256": "5c436d2bb6d102c582a9532b93d2fa7ef1debadad115a96be52999987822ad25"
+}

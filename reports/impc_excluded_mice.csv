@@ -1,0 +1,17 @@
+specimen_id,split,reason
+e88d4b4f5dbeed20fd723e738db1b5e1,train,pair contains noncanonical native dimensions
+7d692627b3232d1b4cf54e2ba591c58c,train,pair contains noncanonical native dimensions
+aa3447e83b3e2e2c9e174ca622af97ff,val,pair contains noncanonical native dimensions
+47e94216a4e8e283445a18d123db7a13,train,pair contains noncanonical native dimensions
+548da4c476324007c44c7cf72ecbf39b,test,duplicate or incomplete source score records | pair contains noncanonical native dimensions
+48375449a756a4dad62ec113f9fb2172,train,pair contains noncanonical native dimensions
+ae58e0be093cc318e127b590185871d2,test,duplicate or incomplete source score records | pair contains noncanonical native dimensions
+e7408a25e03ff72d67ed64b1a873fc5c,test,failed or missing selected native JPEG
+4096714dc3299da347263dee60c96e91,test,pair contains noncanonical native dimensions
+592122b60bdec70628818555007a663d,train,pair contains noncanonical native dimensions
+84c1cbc1d74d9713047e2ff6bc20a5f2,train,duplicate or incomplete source score records
+d40d676261c820c027aae0b9b36a9f58,test,pair contains noncanonical native dimensions
+70fe754098bbd483246305cd2cfc1fbf,train,pair contains noncanonical native dimensions
+e5792d0ce3769b4396fc23d2b6aaa683,test,pair contains noncanonical native dimensions
+c8bb8c0a4932cee20923008488505767,train,failed or missing selected native JPEG
+79f7679e4ada62b78fd7e776e50943e9,train,pair contains noncanonical native dimensions

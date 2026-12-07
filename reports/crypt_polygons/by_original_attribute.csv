@@ -1,0 +1,13 @@
+partition,original_attribute,n_mice,annotated_polygons,eligible_polygons,entirely_missed,at_least_half_covered
+test,normal,2,733,733,3,726
+test,proliferation_light,1,2,2,0,2
+train,,1,248,248,2,242
+train,atropic,2,18,18,0,17
+train,atropic_light,2,67,67,1,59
+train,atropic_severe,2,64,64,2,60
+train,normal,1,20,20,0,20
+train,proliferation,1,207,207,3,190
+train,proliferation_light,2,219,219,4,202
+val,,2,737,737,10,715
+val,atrophic,1,1,1,0,0
+val,proliferated,1,1,1,0,1

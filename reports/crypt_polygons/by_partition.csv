@@ -1,0 +1,4 @@
+partition,n_mice,annotated_polygons,eligible_polygons,entirely_missed,at_least_half_covered
+test,2,735,735,3,728
+train,3,843,843,12,790
+val,2,739,739,10,716

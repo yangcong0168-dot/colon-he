@@ -1,0 +1,11 @@
+{
+  "threshold": 127,
+  "comparison_mouse_macro_dice": {
+    "210": 0.8556057297463564,
+    "127": 0.8883293092470776,
+    "64": 0.8696585905986386
+  },
+  "selection_partition": "validation",
+  "color": "raw",
+  "deployed_backend": "shan"
+}

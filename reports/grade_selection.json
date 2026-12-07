@@ -1,0 +1,380 @@
+{
+  "candidates": [
+    {
+      "kind": "mean",
+      "source": "texture",
+      "penalty": 0.0,
+      "metrics": {
+        "n_mice": 4,
+        "mae_z": 0.8060833333333333,
+        "rmse_z": 0.9173543632521609,
+        "spearman": null,
+        "band_order": [
+          "lower",
+          "intermediate",
+          "higher"
+        ],
+        "confusion_true_rows": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ],
+        "band_accuracy": 0.25,
+        "mean_recall_supported_bands": 0.3333333333333333,
+        "two_band_errors": 0,
+        "quadratic_weighted_kappa": 0.0,
+        "single_section_mouse_macro_mae_z": 0.8060833333333334,
+        "single_section_mouse_macro_band_accuracy": 0.25,
+        "n_images": 26
+      },
+      "per_mouse": [
+        {
+          "mouse_id": "DSS-2018-28-013",
+          "n_images": 10,
+          "reference_z": 0.239,
+          "prediction_mean_z": 0.14083333333333337,
+          "section_mae_z": 0.09816666666666662,
+          "section_band_accuracy": 1.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-021",
+          "n_images": 4,
+          "reference_z": 1.028,
+          "prediction_mean_z": 0.14083333333333337,
+          "section_mae_z": 0.8871666666666667,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-022",
+          "n_images": 6,
+          "reference_z": 1.083,
+          "prediction_mean_z": 0.14083333333333337,
+          "section_mae_z": 0.9421666666666667,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-077",
+          "n_images": 6,
+          "reference_z": -1.156,
+          "prediction_mean_z": 0.14083333333333337,
+          "section_mae_z": 1.2968333333333335,
+          "section_band_accuracy": 0.0
+        }
+      ]
+    },
+    {
+      "kind": "ridge",
+      "source": "texture",
+      "penalty": 1.0,
+      "metrics": {
+        "n_mice": 4,
+        "mae_z": 0.6154131537911682,
+        "rmse_z": 0.6829272083326239,
+        "spearman": 0.7999999999999999,
+        "band_order": [
+          "lower",
+          "intermediate",
+          "higher"
+        ],
+        "confusion_true_rows": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ],
+        "band_accuracy": 0.5,
+        "mean_recall_supported_bands": 0.6666666666666666,
+        "two_band_errors": 0,
+        "quadratic_weighted_kappa": 0.5555555555555556,
+        "single_section_mouse_macro_mae_z": 0.6316929347718673,
+        "single_section_mouse_macro_band_accuracy": 0.5,
+        "n_images": 26
+      },
+      "per_mouse": [
+        {
+          "mouse_id": "DSS-2018-28-013",
+          "n_images": 10,
+          "reference_z": 0.239,
+          "prediction_mean_z": 0.007077527505092126,
+          "section_mae_z": 0.2970415964177038,
+          "section_band_accuracy": 1.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-021",
+          "n_images": 4,
+          "reference_z": 1.028,
+          "prediction_mean_z": 0.19220246889634868,
+          "section_mae_z": 0.8357975311036514,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-022",
+          "n_images": 6,
+          "reference_z": 1.083,
+          "prediction_mean_z": 0.11986769480765459,
+          "section_mae_z": 0.9631323051923454,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-077",
+          "n_images": 6,
+          "reference_z": -1.156,
+          "prediction_mean_z": -0.7251996936262315,
+          "section_mae_z": 0.4308003063737685,
+          "section_band_accuracy": 1.0
+        }
+      ]
+    },
+    {
+      "kind": "ridge",
+      "source": "texture",
+      "penalty": 10.0,
+      "metrics": {
+        "n_mice": 4,
+        "mae_z": 0.6177192146258805,
+        "rmse_z": 0.6851635391843536,
+        "spearman": 0.7999999999999999,
+        "band_order": [
+          "lower",
+          "intermediate",
+          "higher"
+        ],
+        "confusion_true_rows": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ],
+        "band_accuracy": 0.25,
+        "mean_recall_supported_bands": 0.3333333333333333,
+        "two_band_errors": 0,
+        "quadratic_weighted_kappa": 0.0,
+        "single_section_mouse_macro_mae_z": 0.6370725306184317,
+        "single_section_mouse_macro_band_accuracy": 0.41666666666666663,
+        "n_images": 26
+      },
+      "per_mouse": [
+        {
+          "mouse_id": "DSS-2018-28-013",
+          "n_images": 10,
+          "reference_z": 0.239,
+          "prediction_mean_z": 0.11545716295643267,
+          "section_mae_z": 0.200956101013772,
+          "section_band_accuracy": 1.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-021",
+          "n_images": 4,
+          "reference_z": 1.028,
+          "prediction_mean_z": 0.2618736514945102,
+          "section_mae_z": 0.7661263485054899,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-022",
+          "n_images": 6,
+          "reference_z": 1.083,
+          "prediction_mean_z": 0.17953555315238456,
+          "section_mae_z": 0.9034644468476154,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-077",
+          "n_images": 6,
+          "reference_z": -1.156,
+          "prediction_mean_z": -0.4782567738931503,
+          "section_mae_z": 0.6777432261068497,
+          "section_band_accuracy": 0.6666666666666666
+        }
+      ]
+    },
+    {
+      "kind": "rbf",
+      "source": "texture",
+      "penalty": 1.0,
+      "metrics": {
+        "n_mice": 4,
+        "mae_z": 0.6321972158584597,
+        "rmse_z": 0.7074091978220708,
+        "spearman": 1.0,
+        "band_order": [
+          "lower",
+          "intermediate",
+          "higher"
+        ],
+        "confusion_true_rows": [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ]
+        ],
+        "band_accuracy": 0.25,
+        "mean_recall_supported_bands": 0.3333333333333333,
+        "two_band_errors": 0,
+        "quadratic_weighted_kappa": 0.0,
+        "single_section_mouse_macro_mae_z": 0.648791844032678,
+        "single_section_mouse_macro_band_accuracy": 0.375,
+        "n_images": 26
+      },
+      "per_mouse": [
+        {
+          "mouse_id": "DSS-2018-28-013",
+          "n_images": 10,
+          "reference_z": 0.239,
+          "prediction_mean_z": 0.15655547766284714,
+          "section_mae_z": 0.1488230350340264,
+          "section_band_accuracy": 1.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-021",
+          "n_images": 4,
+          "reference_z": 1.028,
+          "prediction_mean_z": 0.2181378403805005,
+          "section_mae_z": 0.8098621596194995,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-022",
+          "n_images": 6,
+          "reference_z": 1.083,
+          "prediction_mean_z": 0.2651530284924752,
+          "section_mae_z": 0.8178469715075246,
+          "section_band_accuracy": 0.0
+        },
+        {
+          "mouse_id": "DSS-2018-28-077",
+          "n_images": 6,
+          "reference_z": -1.156,
+          "prediction_mean_z": -0.33736479003033853,
+          "section_mae_z": 0.8186352099696613,
+          "section_band_accuracy": 0.5
+        }
+      ]
+    },
+    {
+      "kind": "ridge",
+      "source": "transfer",
+      "penalty": 10.0,
+      "metrics": {
+        "n_mice": 4,
+        "mae_z": 0.42926879665969064,
+        "rmse_z": 0.4596986187922656,
+        "spearman": 0.7999999999999999,
+        "band_order": [
+          "lower",
+          "intermediate",
+          "higher"
+        ],
+        "confusion_true_rows": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ]
+        ],
+        "band_accuracy": 0.75,
+        "mean_recall_supported_bands": 0.8333333333333334,
+        "two_band_errors": 0,
+        "quadratic_weighted_kappa": 0.8,
+        "single_section_mouse_macro_mae_z": 0.4923793209093719,
+        "single_section_mouse_macro_band_accuracy": 0.7208333333333333,
+        "n_images": 26
+      },
+      "per_mouse": [
+        {
+          "mouse_id": "DSS-2018-28-013",
+          "n_images": 10,
+          "reference_z": 0.239,
+          "prediction_mean_z": 0.005463283732844548,
+          "section_mae_z": 0.42694094557728707,
+          "section_band_accuracy": 0.8
+        },
+        {
+          "mouse_id": "DSS-2018-28-021",
+          "n_images": 4,
+          "reference_z": 1.028,
+          "prediction_mean_z": 0.5435647221704024,
+          "section_mae_z": 0.4844352778295976,
+          "section_band_accuracy": 0.75
+        },
+        {
+          "mouse_id": "DSS-2018-28-022",
+          "n_images": 6,
+          "reference_z": 1.083,
+          "prediction_mean_z": 0.41467229529897537,
+          "section_mae_z": 0.6683277047010246,
+          "section_band_accuracy": 0.5
+        },
+        {
+          "mouse_id": "DSS-2018-28-077",
+          "n_images": 6,
+          "reference_z": -1.156,
+          "prediction_mean_z": -0.8252245121590148,
+          "section_mae_z": 0.38981335552957824,
+          "section_band_accuracy": 0.8333333333333334
+        }
+      ]
+    }
+  ],
+  "selected": {
+    "kind": "ridge",
+    "source": "transfer",
+    "penalty": 10.0
+  },
+  "endpoint": "Figure 9b mouse epithelial change z; digitized"
+}

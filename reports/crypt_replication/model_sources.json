@@ -1,0 +1,16 @@
+{
+  "recorded_before_score_access_utc": "2026-12-07T06:31:03.220711+00:00",
+  "files": {
+    "weights/gland_unet.hdf5": "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3",
+    "weights/gland_settings.json": "c50fec3429bac2b6884599becc8c75c872352abb1338441405328fecf2e23445",
+    "weights/mucosa_model.json": "db0b2800cdd03ee23e7ebedacc0349ef8293a394f4d86d0258ce622afecc84e0",
+    "weights/mucosa_context.npz": "85175396aa8a7de6e68829749fe7c12370e1bb6d4648e02ca5f2d6bcac9a3b9e",
+    "weights/camera_policy.json": "09b9c072077ea37dc44ae4f20cd89bf422bb63b79389f81314e5e74813b4b48e",
+    "weights/camera_freeze.json": "c80225ecd87bab6a4f6901b31e22f27c651523d8df7021a0e7b24850bf1a3ab7",
+    "weights/crypt_challenger.json": "64f5701f8bac1d8660a7565496bc4d547314bd9eee6602bf04d9998a123ce48d",
+    "weights/crypt_challenger.npz": "6556e0e509d267e81873af3eda9ae53212ae317dac6d435baceeb21255cdcc3f",
+    "tools/crypt_replication.py": "4dec560c2817bed30dbdd87c488271feecec11e71816abe91021373e5f86b201"
+  },
+  "source_image_cohort_sha256": "f903ae8404df03896867aef4e8931ca75a32f1d17c622d7f59360a67ffc913fe",
+  "pixel_audit_sha256": "5c436d2bb6d102c582a9532b93d2fa7ef1debadad115a96be52999987822ad25"
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "condition": "dim_green",
+    "arm": "release",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.35205177520007896,
+    "gland_dice_manual_mucosa": 0.8930027905033326,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 10.38410675212716,
+    "fraction_error_pp": -31.287262585631304,
+    "absolute_fraction_error_pp": 31.287262585631304
+  },
+  {
+    "condition": "dim_green",
+    "arm": "alternate",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.8613880395768576,
+    "gland_dice_manual_mucosa": 0.8901767881376115,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 33.6486085345977,
+    "fraction_error_pp": -8.022760803160766,
+    "absolute_fraction_error_pp": 8.022760803160766
+  },
+  {
+    "condition": "dim_neutral",
+    "arm": "release",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.37391138260643664,
+    "gland_dice_manual_mucosa": 0.8881854147975174,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 11.217385532941272,
+    "fraction_error_pp": -30.45398380481719,
+    "absolute_fraction_error_pp": 30.45398380481719
+  },
+  {
+    "condition": "dim_neutral",
+    "arm": "alternate",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.8712390922647346,
+    "gland_dice_manual_mucosa": 0.8875084352065113,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 34.087326473006115,
+    "fraction_error_pp": -7.5840428647523535,
+    "absolute_fraction_error_pp": 7.5840428647523535
+  },
+  {
+    "condition": "green_vignette",
+    "arm": "release",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.34988094449894647,
+    "gland_dice_manual_mucosa": 0.8929794265785328,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 10.277515025533257,
+    "fraction_error_pp": -31.393854312225205,
+    "absolute_fraction_error_pp": 31.393854312225205
+  },
+  {
+    "condition": "green_vignette",
+    "arm": "alternate",
+    "n_mice": 2,
+    "n_sections": 4,
+    "n_eligible": 4,
+    "mucosa_dice": 0.7435055542874234,
+    "gland_dice_manual_mucosa": 0.8909756983131015,
+    "manual_crypt_percent": 41.67136933775846,
+    "automatic_crypt_percent": 27.42658305781937,
+    "fraction_error_pp": -14.244786279939092,
+    "absolute_fraction_error_pp": 14.244786279939092
+  }
+]

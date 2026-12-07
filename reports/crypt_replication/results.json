@@ -1,0 +1,73 @@
+{
+  "selected_mice": 20,
+  "predictions_sha256": "b778be1cc62a88143715f7835005b363bf99e7966242e9e61567daf5705a62a4",
+  "outcome_source_sha256": "9857874a16a7be6166ff7c030aba7300cfdafa1f5616401d648d81aaf338ad7e",
+  "bootstrap_mice": 10000,
+  "seed": 20261207,
+  "arms": {
+    "shan_camera": {
+      "release_status_counts": {
+        "review_no_detected_crypts": 19,
+        "available": 1
+      },
+      "raw_zero_count": 19,
+      "missing_scores": 0,
+      "compute_seconds": 1018.4312289999943,
+      "raw_fraction": {
+        "coverage": 20,
+        "status": "measurable",
+        "spearman_rho": -0.04066670575190819,
+        "bootstrap_95_percentile": [
+          -0.2697789571554421,
+          0.16380489306631332
+        ],
+        "bootstrap_attempted": 10000,
+        "bootstrap_valid": 6449,
+        "bootstrap_undefined": 3551
+      },
+      "released_fraction": {
+        "coverage": 1,
+        "status": "unmeasurable",
+        "spearman_rho": null,
+        "bootstrap_95_percentile": null,
+        "bootstrap_attempted": 0,
+        "bootstrap_valid": 0,
+        "bootstrap_undefined": 0
+      }
+    },
+    "independent_whitepoint": {
+      "release_status_counts": {
+        "available": 20
+      },
+      "raw_zero_count": 0,
+      "missing_scores": 0,
+      "compute_seconds": 162.7680733000161,
+      "raw_fraction": {
+        "coverage": 20,
+        "status": "measurable",
+        "spearman_rho": -0.4980064682767378,
+        "bootstrap_95_percentile": [
+          -0.8359097730491553,
+          -0.03023798946010383
+        ],
+        "bootstrap_attempted": 10000,
+        "bootstrap_valid": 10000,
+        "bootstrap_undefined": 0
+      },
+      "released_fraction": {
+        "coverage": 20,
+        "status": "measurable",
+        "spearman_rho": -0.4980064682767378,
+        "bootstrap_95_percentile": [
+          -0.8359097730491553,
+          -0.03023798946010383
+        ],
+        "bootstrap_attempted": 10000,
+        "bootstrap_valid": 10000,
+        "bootstrap_undefined": 0
+      }
+    }
+  },
+  "total_measurement_seconds": 1185.5020199999562,
+  "mice_per_minute": 1.0122294013468187
+}

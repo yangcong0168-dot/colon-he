@@ -1,0 +1,325 @@
+{
+  "scope": "Post-selection acquisition control. Fit on 441 original train mice and evaluate on 139 original validation mice. No primary test input or score accessed.",
+  "bright_field_color": "RGB channel medians and median absolute deviations across the brightest 2% of central pixels; no spatial features or tissue patches. May include pale tissue.",
+  "recorded_date_section": "Training-date one-hot indicators plus section 1/2. Unknown dates have all date indicators set to zero.",
+  "penalty": 100.0,
+  "training_mice": 441,
+  "validation_mice": 139,
+  "outcomes": {
+    "bright_field_color": {
+      "n_mice": 139,
+      "n_sections": 278,
+      "single_section_mouse_macro_mae": 0.8096181560563167,
+      "single_section_mouse_macro_rmse": 0.9689267835819043,
+      "exact_rounded_grade_accuracy_mouse_macro": 0.34172661870503596,
+      "distant_errors_mouse_macro": 0.13309352517985612,
+      "quadratic_weighted_kappa": 0.04059161873459338,
+      "per_grade_recall": [
+        0.0,
+        0.9587628865979382,
+        0.04,
+        0.0
+      ],
+      "confusion_image_counts_true_rows": [
+        [
+          0,
+          89,
+          4,
+          0
+        ],
+        [
+          0,
+          93,
+          4,
+          0
+        ],
+        [
+          0,
+          48,
+          2,
+          0
+        ],
+        [
+          0,
+          33,
+          5,
+          0
+        ]
+      ],
+      "confusion_mouse_weights_true_rows": [
+        [
+          0.0,
+          44.5,
+          2.0,
+          0.0
+        ],
+        [
+          0.0,
+          46.5,
+          2.0,
+          0.0
+        ],
+        [
+          0.0,
+          24.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          16.5,
+          2.5,
+          0.0
+        ]
+      ],
+      "mouse_pooled_prediction_mae": 0.6706003089740606,
+      "mouse_pooled_spearman": 0.24841497075311716,
+      "by_reference_grade": {
+        "0": {
+          "n_sections": 93,
+          "n_mice": 65,
+          "mean_signed_error": 0.9921322982599242,
+          "mean_absolute_error": 0.9921322982599242
+        },
+        "1": {
+          "n_sections": 97,
+          "n_mice": 76,
+          "mean_signed_error": 0.20652060481882037,
+          "mean_absolute_error": 0.3064839212615321
+        },
+        "2": {
+          "n_sections": 50,
+          "n_mice": 45,
+          "mean_signed_error": -0.7753040120561633,
+          "mean_absolute_error": 0.7871532235878885
+        },
+        "3": {
+          "n_sections": 38,
+          "n_mice": 35,
+          "mean_signed_error": -1.71521487806809,
+          "mean_absolute_error": 1.71521487806809
+        }
+      },
+      "bootstrap_95pct_mouse_cluster": {
+        "single_section_mouse_macro_mae": [
+          0.7439130486791711,
+          0.8733161660197022
+        ],
+        "exact_rounded_grade_accuracy_mouse_macro": [
+          0.2805755395683453,
+          0.4028776978417266
+        ]
+      }
+    },
+    "recorded_date_section": {
+      "n_mice": 139,
+      "n_sections": 278,
+      "single_section_mouse_macro_mae": 0.8234012498932676,
+      "single_section_mouse_macro_rmse": 0.9841443976513639,
+      "exact_rounded_grade_accuracy_mouse_macro": 0.3345323741007194,
+      "distant_errors_mouse_macro": 0.12589928057553956,
+      "quadratic_weighted_kappa": 0.0629721750854274,
+      "per_grade_recall": [
+        0.0,
+        0.9175257731958762,
+        0.08,
+        0.0
+      ],
+      "confusion_image_counts_true_rows": [
+        [
+          0,
+          91,
+          2,
+          0
+        ],
+        [
+          0,
+          89,
+          8,
+          0
+        ],
+        [
+          0,
+          46,
+          4,
+          0
+        ],
+        [
+          0,
+          33,
+          5,
+          0
+        ]
+      ],
+      "confusion_mouse_weights_true_rows": [
+        [
+          0.0,
+          45.5,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          44.5,
+          4.0,
+          0.0
+        ],
+        [
+          0.0,
+          23.0,
+          2.0,
+          0.0
+        ],
+        [
+          0.0,
+          16.5,
+          2.5,
+          0.0
+        ]
+      ],
+      "mouse_pooled_prediction_mae": 0.6887045553991192,
+      "mouse_pooled_spearman": 0.14412708480178762,
+      "by_reference_grade": {
+        "0": {
+          "n_sections": 93,
+          "n_mice": 65,
+          "mean_signed_error": 0.941393447347865,
+          "mean_absolute_error": 0.941393447347865
+        },
+        "1": {
+          "n_sections": 97,
+          "n_mice": 76,
+          "mean_signed_error": 0.1891000340346725,
+          "mean_absolute_error": 0.35068300305036176
+        },
+        "2": {
+          "n_sections": 50,
+          "n_mice": 45,
+          "mean_signed_error": -0.8387549262873473,
+          "mean_absolute_error": 0.8424277978302593
+        },
+        "3": {
+          "n_sections": 38,
+          "n_mice": 35,
+          "mean_signed_error": -1.8260242920263137,
+          "mean_absolute_error": 1.8260242920263137
+        }
+      },
+      "bootstrap_95pct_mouse_cluster": {
+        "single_section_mouse_macro_mae": [
+          0.7588752377310902,
+          0.8884371410924135
+        ],
+        "exact_rounded_grade_accuracy_mouse_macro": [
+          0.27697841726618705,
+          0.39568345323741005
+        ]
+      }
+    },
+    "combined_acquisition": {
+      "n_mice": 139,
+      "n_sections": 278,
+      "single_section_mouse_macro_mae": 0.806470611845504,
+      "single_section_mouse_macro_rmse": 0.9664973402903579,
+      "exact_rounded_grade_accuracy_mouse_macro": 0.3345323741007194,
+      "distant_errors_mouse_macro": 0.1223021582733813,
+      "quadratic_weighted_kappa": 0.07947019867549654,
+      "per_grade_recall": [
+        0.0,
+        0.9175257731958762,
+        0.08,
+        0.0
+      ],
+      "confusion_image_counts_true_rows": [
+        [
+          0,
+          90,
+          3,
+          0
+        ],
+        [
+          0,
+          89,
+          8,
+          0
+        ],
+        [
+          0,
+          46,
+          4,
+          0
+        ],
+        [
+          0,
+          31,
+          7,
+          0
+        ]
+      ],
+      "confusion_mouse_weights_true_rows": [
+        [
+          0.0,
+          45.0,
+          1.5,
+          0.0
+        ],
+        [
+          0.0,
+          44.5,
+          4.0,
+          0.0
+        ],
+        [
+          0.0,
+          23.0,
+          2.0,
+          0.0
+        ],
+        [
+          0.0,
+          15.5,
+          3.5,
+          0.0
+        ]
+      ],
+      "mouse_pooled_prediction_mae": 0.6673389166998949,
+      "mouse_pooled_spearman": 0.22221916624400379,
+      "by_reference_grade": {
+        "0": {
+          "n_sections": 93,
+          "n_mice": 65,
+          "mean_signed_error": 0.9385477984906796,
+          "mean_absolute_error": 0.9385477984906796
+        },
+        "1": {
+          "n_sections": 97,
+          "n_mice": 76,
+          "mean_signed_error": 0.19286139134029445,
+          "mean_absolute_error": 0.3442978960036097
+        },
+        "2": {
+          "n_sections": 50,
+          "n_mice": 45,
+          "mean_signed_error": -0.8064881676406453,
+          "mean_absolute_error": 0.8281515606696056
+        },
+        "3": {
+          "n_sections": 38,
+          "n_mice": 35,
+          "mean_signed_error": -1.7489527938145983,
+          "mean_absolute_error": 1.7489527938145983
+        }
+      },
+      "bootstrap_95pct_mouse_cluster": {
+        "single_section_mouse_macro_mae": [
+          0.7414930672637595,
+          0.8729265351141088
+        ],
+        "exact_rounded_grade_accuracy_mouse_macro": [
+          0.2733812949640288,
+          0.39568345323741005
+        ]
+      }
+    }
+  }
+}

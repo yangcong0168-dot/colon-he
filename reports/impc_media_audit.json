@@ -1,0 +1,25 @@
+{
+  "selected": 1500,
+  "audited": 1496,
+  "native_bytes_verified": 2578798280,
+  "acquisition_audit_finalized": true,
+  "all_selected_photos_available": false,
+  "dimensions": {
+    "3664x2748": 1470,
+    "1280x960": 26
+  },
+  "cross_specimen_duplicate_groups": 0,
+  "cross_split_duplicate_groups": 0,
+  "all_duplicate_groups": 0,
+  "duplicate_mice": 0,
+  "ruler_template_matches": 1463,
+  "archive_metadata_size_checked": true,
+  "canonical_jfif_square_pixel_headers": 1470,
+  "byte_duplicate_groups": 0,
+  "eligible_mice_by_split": {
+    "train": 441,
+    "val": 139,
+    "test": 154
+  },
+  "excluded_mice": 16
+}

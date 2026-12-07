@@ -1,0 +1,39 @@
+{
+  "test": {
+    "n_mice": 5,
+    "mae_z": 0.2166505024230637,
+    "rmse_z": 0.3671104815152307,
+    "spearman": 0.8944271909999159,
+    "band_order": [
+      "lower",
+      "intermediate",
+      "higher"
+    ],
+    "confusion_true_rows": [
+      [
+        4,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "band_accuracy": 1.0,
+    "mean_recall_supported_bands": 1.0,
+    "two_band_errors": 0,
+    "quadratic_weighted_kappa": 1.0,
+    "equal_mouse_mean_single_section_mae_z": 0.2166505024230637,
+    "train_median_baseline_mae_z": 1.4460000000000002,
+    "fraction_vs_injury_spearman": -0.8944271909999157,
+    "excluded_empty_mucosa_sections": 0,
+    "sections": 5
+  }
+}

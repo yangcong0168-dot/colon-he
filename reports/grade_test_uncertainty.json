@@ -1,0 +1,41 @@
+{
+  "n_mice": 5,
+  "n_images": 28,
+  "true_mouse_band_support": {
+    "lower": 4,
+    "intermediate": 0,
+    "higher": 1
+  },
+  "mouse_weighted_single_section_confusion": [
+    [
+      2.999999999999999,
+      1.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "descriptive_always_lower_accuracy": 0.8,
+  "single_section_mae_cluster_bootstrap_95pct": [
+    0.245005807159388,
+    0.6318767309006459
+  ],
+  "single_section_band_accuracy_cluster_bootstrap_95pct": [
+    0.4,
+    1.0
+  ],
+  "single_section_mae_range_from_digitization_intervals": [
+    0.3779792164252814,
+    0.4401017503993533
+  ],
+  "reference_band_may_change_with_digitization": 0,
+  "note": "Five clusters and no middle reference grade. Intervals describe this small empirical sample."
+}

@@ -1,0 +1,10 @@
+{
+  "n_mice": 2,
+  "n_images": 3,
+  "n_measurable": 3,
+  "per_mouse_mean_absolute_error_pp": {
+    "079": 2.4323987317280142,
+    "083": 2.231847256103279
+  },
+  "mouse_macro_mae_pp": 2.3321229939156467
+}

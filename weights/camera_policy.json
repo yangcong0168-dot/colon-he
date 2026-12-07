@@ -1,0 +1,27 @@
+{
+  "version": "bright_glass_v1",
+  "criteria": {
+    "required_corrected_dice": 0.8,
+    "required_dice_gain": 0.15,
+    "min_channel_span": 36,
+    "min_peak_level": 210,
+    "min_floor_level": 90,
+    "glass_channel_tolerance": 15,
+    "min_glass_fraction": 0.04
+  },
+  "reference_segmentation_settings_sha256": {
+    "gland_settings.json": "c50fec3429bac2b6884599becc8c75c872352abb1338441405328fecf2e23445",
+    "mucosa_model.json": "db0b2800cdd03ee23e7ebedacc0349ef8293a394f4d86d0258ce622afecc84e0"
+  },
+  "development_crypt_dice_mouse_macro": {
+    "original": 0.8883293092470776,
+    "tinted": 0.0,
+    "white_balanced": 0.8862924707028094
+  },
+  "development_mice": [
+    "013",
+    "077"
+  ],
+  "evidence_sha256": "4240e94540c5ada93e56c9a4e4deae8055e1771038467547a81b80a5c9910fa2",
+  "correction_qualified": true
+}

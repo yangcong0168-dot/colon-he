@@ -1,0 +1,177 @@
+{
+  "evaluated_utc": "2026-12-07T06:20:14.059687+00:00",
+  "reference_response_sha256": "801d1ca38b461b3b934260687c499c08e8484dfd8e1d32b526501ab44ea4365d",
+  "held_prediction_sha256": "07b5d9298aab72c4dbdf2b0247ae83c538dcad78cdf25d47d54a9b533d876413",
+  "selected_mice": 37,
+  "selected_images": 74,
+  "native_images_verified": 74,
+  "media_eligible_mice": 37,
+  "scored_mice": 37,
+  "scored_sections": 74,
+  "original_recorded_dates_shared": 0,
+  "original_litters_shared": 0,
+  "scored_distinct_dates": 34,
+  "scored_distinct_litters": 25,
+  "excluded_mice_by_reason": {},
+  "native_size_distribution": {
+    "3664x2748": 74
+  },
+  "duplicate_related_exclusions": 0,
+  "same_source_center": "WTSI",
+  "confidence_interval_unit": "mouse, percentile bootstrap, 10000 draws, seed 20261207",
+  "frozen_model": {
+    "mae_0_3": 0.4580302763600724,
+    "mae_mouse_bootstrap_95": [
+      0.3588895041123891,
+      0.5649624734712877
+    ],
+    "rounded_accuracy": 0.5945945945945946,
+    "accuracy_mouse_bootstrap_95": [
+      0.47297297297297297,
+      0.7162162162162162
+    ],
+    "confusion_rows_reference_cols_prediction": [
+      [
+        9,
+        10,
+        1,
+        0
+      ],
+      [
+        3,
+        13,
+        2,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        0
+      ],
+      [
+        0,
+        3,
+        8,
+        14
+      ]
+    ]
+  },
+  "mean_baseline": {
+    "constant": 1.0605172413793105,
+    "mae_0_3": 1.086915191053122,
+    "mae_mouse_bootstrap_95": [
+      0.9288752329916123,
+      1.2477367194780988
+    ],
+    "rounded_accuracy": 0.24324324324324326,
+    "accuracy_mouse_bootstrap_95": [
+      0.14864864864864866,
+      0.33783783783783783
+    ],
+    "confusion_rows_reference_cols_prediction": [
+      [
+        0,
+        20,
+        0,
+        0
+      ],
+      [
+        0,
+        18,
+        0,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0
+      ],
+      [
+        0,
+        25,
+        0,
+        0
+      ]
+    ]
+  },
+  "median_baseline": {
+    "constant": 0.95,
+    "mae_0_3": 1.1162162162162161,
+    "mae_mouse_bootstrap_95": [
+      0.9500000000000002,
+      1.287837837837838
+    ],
+    "rounded_accuracy": 0.24324324324324326,
+    "accuracy_mouse_bootstrap_95": [
+      0.14864864864864866,
+      0.33783783783783783
+    ],
+    "confusion_rows_reference_cols_prediction": [
+      [
+        0,
+        20,
+        0,
+        0
+      ],
+      [
+        0,
+        18,
+        0,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0
+      ],
+      [
+        0,
+        25,
+        0,
+        0
+      ]
+    ]
+  },
+  "modal_grade_baseline": {
+    "constant": 0,
+    "mae_0_3": 1.5756756756756758,
+    "mae_mouse_bootstrap_95": [
+      1.3027027027027025,
+      1.854054054054054
+    ],
+    "rounded_accuracy": 0.2702702702702703,
+    "accuracy_mouse_bootstrap_95": [
+      0.17567567567567569,
+      0.3783783783783784
+    ],
+    "confusion_rows_reference_cols_prediction": [
+      [
+        20,
+        0,
+        0,
+        0
+      ],
+      [
+        18,
+        0,
+        0,
+        0
+      ],
+      [
+        11,
+        0,
+        0,
+        0
+      ],
+      [
+        25,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}

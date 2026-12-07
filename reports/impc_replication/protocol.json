@@ -1,0 +1,17 @@
+{
+  "locked_utc": "2026-12-07T06:14:42.367460+00:00",
+  "candidate_mice": 37,
+  "candidate_photographs": 74,
+  "archive": "S-BIAD3147",
+  "original_acquisition_mice": 750,
+  "cohort_lock_sha256": "f903ae8404df03896867aef4e8931ca75a32f1d17c622d7f59360a67ffc913fe",
+  "original_lock_sha256": "cf989e86dc177c69af5179721c704010c11646d1df96b835ee08fd9db3065176",
+  "frozen_model_sha256": "da5d82ebbfc297f2c4f7f7762b2012f76d2f38a5f123655ba9a8517a13598e9a",
+  "original_freeze_sha256": "3875edd6e793efd9018939d672a59cdefaa2edd227d284d54b356bf5199eda92",
+  "selection": "All eligible numbered pairs outside original 750 and optical pilots. Nonempty date_of_experiment calendar day and litter ID must both be absent from all 750. No score use, replacement or adaptation.",
+  "source_qc": "Original listed JPEG sizes, independent image-series numbers and mouse/experiment identifiers; require both native canonical 3664x2748 RGB images. Exclude whole pair if native RGB duplicates any primary or pilot or other replication photo.",
+  "sequence": "Freeze original model; lock all 37 animals; acquire and check native pixels; save and hash continuous predictions before retrieving any replication scores; then open original scored phenotypes only for these animals.",
+  "label_qc": "Require unique complete 11 source phenotype entries across both sections, finite four-component scores in [0,3] and section totals and mouse average in [0,12]. Use the official epithelial grade for the matching section number.",
+  "metrics": "Clip frozen continuous predictions to [0,3]. Mouse-equal mean absolute error and exact rounded-band agreement, floor(score+0.5), with percentiles of 10000 resamples of independent mice (seed 20261207). Also report fixed development baselines and an unweighted confusion table. No model adjustment.",
+  "interpretation": "Independent images and animals on previously unseen recorded experiment dates and litters, within the same source center and protocol; dates can precede or overlap the time span of the primary cohort. Mouse bootstrap does not capture residual within-litter or within-date dependence."
+}

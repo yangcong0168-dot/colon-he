@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}切片分析{% endblock %}
+{% block body %}
+<h1>分析一张结肠横切图</h1>
+<p class="intro">上传包含单个横切肠环的彩色 H&amp;E 图像，自动勾出黏膜与隐窝，并估计本张切片的上皮损伤分数（0–3）。</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+<form id="uploader" action="{{ url_for('upload') }}" method="post" enctype="multipart/form-data">
+  <label for="image">H&amp;E 图像</label>
+  <input type="file" id="image" name="image" accept=".png,.jpg,.jpeg,.tif,.tiff,.svs,.ndpi" required>
+  <p class="hint">PNG、JPEG、TIFF 或单肠环 SVS / NDPI，最高 500 MB。</p>
+  <label for="mpp">原图像素大小 <span>µm/px</span></label>
+  <input type="number" id="mpp" name="mpp" min=".02" max="8" step="any" placeholder="有扫描校准时留空">
+  <p class="hint">显微镜导出的普通 PNG 或 JPG 通常需要填写。整页论文截图请先裁出单个肠环。</p>
+  <label class="option"><input type="checkbox" name="shan" checked> 缺少校准时，按 Shan 规格 0.5 µm/px 生成预览。正式统计须确认原图比例尺。</label>
+  <label class="option"><input type="checkbox" name="experimental"> 同时运行探索性隐窝模型，查看同一张图的第二份叠图。</label>
+  <p class="hint">研究模型需要真实的显微标定，单独输出掩膜和面积比。外部显微照片仍缺少人工隐窝轮廓验证。</p>
+  <button id="go" type="submit">运行分析</button><span class="progress" id="progress" role="status"></span>
+</form>
+<script>document.getElementById('uploader').addEventListener('submit',function(){document.getElementById('go').disabled=true;document.getElementById('progress').textContent='正在分割组织，完成后将自动显示结果。';});</script>
+{% endblock %}

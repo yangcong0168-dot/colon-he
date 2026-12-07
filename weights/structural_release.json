@@ -1,0 +1,12 @@
+{
+  "utc": "2026-12-07T06:13:49.784186+00:00",
+  "version": "structural_extent_release_v1",
+  "provenance": "Software review rule introduced following inspection of one prespecified held-out IMPC image. Grade outputs and reported validation metrics are unchanged.",
+  "hash_convention": "SHA-256; Python and Markdown line endings canonicalized to LF, all other files as stored.",
+  "files": {
+    "STRUCTURAL_RELEASE.md": "acc9fb7a0ae4026a2b10709ee09bf909a6b7767c973b5a75d2d0a1f71e32e74f",
+    "colon_he/release.py": "48fb68aa7c32ee75a7164cb9ef82f1251ffec254e2112f150cdf9fb02dad287b",
+    "tests/test_release.py": "a3a8a72843450161c3bdb491874a75b6ec3013caf884cf4ed4163e220f303216",
+    "weights/quality_freeze.json": "bd1864d7b12da8546651fd829afc35e0da1328bc40608e1734580572095eea88"
+  }
+}

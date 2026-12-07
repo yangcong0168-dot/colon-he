@@ -1,0 +1,118 @@
+"""Check that the two display layers keep their spatial and color registration."""
+
+import hashlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from colon_he.detail_view import MAX_SIDE, write_detail_layers
+from colon_he.web import create_app
+
+
+class DetailView(unittest.TestCase):
+    def test_zero_crypt_review_withholds_area_but_keeps_independent_grade(self):
+        with tempfile.TemporaryDirectory() as work:
+            key = "b" * 32
+            output = Path(work) / key
+            output.mkdir()
+            summary = {
+                "input_name": "example.png",
+                "measurement_status": "review_no_detected_crypts",
+                "qc_flags": ["no_detected_crypts", "review_no_detected_crypts"],
+                "crypt_area_pct": None,
+                "crypt_area_mm2": 0.0,
+                "mucosa_area_mm2": 0.75,
+                "injury": {"band": None, "score_z": None},
+                "impc_epithelial_injury": {
+                    "grade": 2,
+                    "score": 2.1,
+                    "endpoint": "epithelial injury",
+                },
+            }
+            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            with create_app(work).test_client() as client:
+                html = client.get("/results/" + key).get_data(as_text=True)
+            self.assertNotIn("0.000 / 0.750", html)
+            self.assertEqual(html.count(">待复核<"), 2)
+            self.assertIn("2 / 3", html)
+            self.assertNotIn("detail-zoom", html)
+            summary.update(measurement_status="review_partial_field", crypt_area_mm2=.2,
+                           unreviewed_crypt_area_pct=26.7, qc_flags=["strong_color_cast_review", "partial_field_below_800um"])
+            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            with create_app(work).test_client() as client:
+                partial = client.get("/results/" + key).get_data(as_text=True)
+            self.assertEqual(partial.count(">待复核<"), 2)
+            self.assertNotIn("0.200 / 0.750", partial)
+
+    def test_scaled_layers_alignment_transparency_and_web_files(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            key = "a" * 32
+            output = root / key
+            output.mkdir()
+            source = root / "input.png"
+            rgb = np.full((600, 1350, 3), 246, np.uint8)
+            rgb[200:280, 900:970] = (151, 85, 126)
+            Image.fromarray(rgb).save(source)
+
+            # Doubled horizontal resolution simulates non-square source pixels.
+            mucosa = np.zeros((600, 2700), np.uint8)
+            mucosa[125:450, 1000:2200] = 255
+            glands = np.zeros_like(mucosa)
+            glands[200:280, 1800:1940] = 255
+            Image.fromarray(mucosa).save(output / "mucosa_mask.png")
+            Image.fromarray(glands).save(output / "crypt_mask.png")
+            summary = {
+                "mask_size_px": [2700, 600],
+                "mask_mpp_x": 0.5,
+                "mask_mpp_y": 0.5,
+                "input_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+                "input_name": "input.png",
+                "qc_flags": [],
+                "crypt_area_pct": 5.0,
+                "crypt_area_mm2": 0.05,
+                "mucosa_area_mm2": 1.0,
+                "injury": {"band": None, "score_z": None},
+            }
+            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "标尺"):
+                write_detail_layers(
+                    source, output, summary | {"mask_mpp_x": 0.75}, mpp=(1, 0.5)
+                )
+            self.assertFalse((output / "detail").exists())
+            write_detail_layers(source, output, summary, mpp=(1, 0.5))
+
+            base = "/results/" + key
+            with create_app(root).test_client() as client:
+                with client.get(base) as response:
+                    self.assertIn("detail-zoom", response.get_data(as_text=True))
+                with client.get(base + "/detail/source.jpg") as response:
+                    self.assertEqual(response.mimetype, "image/jpeg")
+                    with Image.open(io.BytesIO(response.data)) as image:
+                        self.assertEqual(image.size, (MAX_SIDE, 533))
+                        np.testing.assert_allclose(
+                            image.getpixel((1660, 215)), (151, 85, 126), atol=4
+                        )
+                with client.get(base + "/detail/labels.png") as response:
+                    self.assertEqual(response.mimetype, "image/png")
+                    with Image.open(io.BytesIO(response.data)) as image:
+                        self.assertEqual(image.size, (MAX_SIDE, 533))
+                        layer = image.convert("RGBA")
+                        self.assertEqual(
+                            layer.getpixel((1660, 215)), (247, 177, 37, 255)
+                        )
+                        self.assertEqual(layer.getpixel((890, 225)), (0, 108, 125, 255))
+                        self.assertEqual(layer.getpixel((40, 25))[3], 0)
+                self.assertEqual(
+                    client.get(base + "/detail/summary.json").status_code, 404
+                )
+                self.assertEqual(client.get(base + "/source.jpg").status_code, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

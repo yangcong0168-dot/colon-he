@@ -1,0 +1,47 @@
+{
+  "eligible_canonical_test_mice_with_section1_ruler": 153,
+  "selected_mice": 16,
+  "camera_qualified": true,
+  "bootstrap_seed": 20261207,
+  "bootstrap_replicates": 10000,
+  "image_selection_sha256": "32a90b8bb5b1f62a17b7ed682e9577d3894f49e582cc51d1c95dd0bbc2f9dbfc",
+  "segmentation_signature": "c602610058629b0165fedc8e55bded5976ea829aaecde9772064ee7fde2b2aae",
+  "impc_freeze_sha256": "3875edd6e793efd9018939d672a59cdefaa2edd227d284d54b356bf5199eda92",
+  "source_labels_sha256": "d53238ab0e45af74ff00ce2030379d0b0c9edc4a6cec5ce1a72de6a0140869e5",
+  "raw": {
+    "paired_mice": 16,
+    "missing_mucosa": 0,
+    "missing_scores": 0,
+    "zero_gland_with_mucosa": 13,
+    "camera_status_counts": {
+      "raw": 16
+    },
+    "spearman_rho": -0.07236981322155496,
+    "bootstrap_95_percentile": [
+      -0.4608909329242532,
+      0.3724574944562153
+    ],
+    "bootstrap_attempted": 10000,
+    "bootstrap_valid": 9676,
+    "bootstrap_undefined": 324
+  },
+  "camera_policy": {
+    "paired_mice": 15,
+    "missing_mucosa": 0,
+    "missing_scores": 0,
+    "zero_gland_with_mucosa": 13,
+    "camera_status_counts": {
+      "unchanged": 13,
+      "corrected": 2,
+      "review": 1
+    },
+    "spearman_rho": -0.08985715742293268,
+    "bootstrap_95_percentile": [
+      -0.5098935234368073,
+      0.39586327523133286
+    ],
+    "bootstrap_attempted": 10000,
+    "bootstrap_valid": 9668,
+    "bootstrap_undefined": 332
+  }
+}

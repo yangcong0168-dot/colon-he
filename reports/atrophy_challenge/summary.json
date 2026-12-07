@@ -1,0 +1,55 @@
+{
+  "utc": "2026-12-07T06:39:59.302510+00:00",
+  "evaluation": "Crypt predictions evaluated only inside manually outlined mucosa.",
+  "mice": 2,
+  "sections": 5,
+  "native_mpp": 0.5,
+  "groups": {
+    "heldout_mouse_unet": {
+      "mouse_mean_of_pooled": {
+        "dice": 0.7895092971416855,
+        "sensitivity": 0.7751563054253017,
+        "precision": 0.8205223590928524
+      },
+      "mouse_mean_of_section_means": {
+        "dice": 0.7706763067107933,
+        "sensitivity": 0.7722671828233589,
+        "precision": 0.7842173239827858,
+        "area_error_mm2": 0.015038958333333338,
+        "absolute_area_error_mm2": 0.065950125
+      },
+      "all_atropic_pooled": {
+        "annotated": 149,
+        "eligible": 149,
+        "empty": 0,
+        "zero_overlap": 15,
+        "at_least_half": 115,
+        "fraction_zero": 0.10067114093959731,
+        "fraction_at_least_half": 0.7718120805369127
+      }
+    },
+    "published_shan": {
+      "mouse_mean_of_pooled": {
+        "dice": 0.9131515828669712,
+        "sensitivity": 0.9053455634232647,
+        "precision": 0.9215302910672916
+      },
+      "mouse_mean_of_section_means": {
+        "dice": 0.904050143684165,
+        "sensitivity": 0.8933681874495571,
+        "precision": 0.9156612644406823,
+        "area_error_mm2": -0.001340541666666666,
+        "absolute_area_error_mm2": 0.008950291666666665
+      },
+      "all_atropic_pooled": {
+        "annotated": 149,
+        "eligible": 149,
+        "empty": 0,
+        "zero_overlap": 3,
+        "at_least_half": 136,
+        "fraction_zero": 0.020134228187919462,
+        "fraction_at_least_half": 0.912751677852349
+      }
+    }
+  }
+}

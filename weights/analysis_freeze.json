@@ -1,0 +1,42 @@
+{
+  "utc": "2026-12-07T05:46:10.460238+00:00",
+  "cohort_manifest_sha256": "db482a959e72fd672afbcbefed57035af88e65106ceef00e3f28eff5de75fd9a",
+  "files": {
+    "weights/gland_settings.json": "c50fec3429bac2b6884599becc8c75c872352abb1338441405328fecf2e23445",
+    "weights/gland_unet.hdf5": "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3",
+    "weights/mucosa_model.json": "db0b2800cdd03ee23e7ebedacc0349ef8293a394f4d86d0258ce622afecc84e0",
+    "weights/mucosa_context.npz": "85175396aa8a7de6e68829749fe7c12370e1bb6d4648e02ca5f2d6bcac9a3b9e",
+    "weights/injury.json": "c318bc8b3d38be7d2abf533ef39b9d3fd14a32285ab044d679da88be620f8021",
+    "weights/grade_baseline.json": "83b140aeec2ca84c7b96f30a0b1b3ff86c8607125b4bbad612a6aaefdd24c13c",
+    "weights/mobilenet_v3_small_imagenet.h5": "002803a73df2ab65425267ee2082d1ec213b6aa9716f19ac1a1ed5361239c5f6",
+    "weights/crypt_challenger.json": "64f5701f8bac1d8660a7565496bc4d547314bd9eee6602bf04d9998a123ce48d",
+    "PROTOCOL.md": "58e94cf7baf992a90b8d5542cfdda39e6cb6891a3d1f5a5c606e43b008aa2182",
+    "CRYPT_CHALLENGER.md": "4184387145b46f9e6f8f256b575ef8fa58a48ad8dd794980aab1ab041ae87cad",
+    "colon_he/glands.py": "33c7c77735ef5a4d0d82482d5b2dd2612179ab54b1995274499b1f6a5fa07087",
+    "colon_he/mucosa.py": "2901fc4b2c6a66d66c7285e5773bd151d38edea065c7ee8ca06ba3ad2833abd5",
+    "colon_he/mucosa_context.py": "0e28d099f851e912ce171faf7a78ac64dc57c3400dc09d7a3bb87215a72920e3",
+    "colon_he/crypt_challenger.py": "3cf38256f3bab28e397bea58fa46b71bde9c4597fffd24bdbefc268bce860283",
+    "colon_he/severity.py": "1de939f158978614f0307d8beca0b15d0ecfcf33cf7ce1ac7c7603862aecfd9e",
+    "colon_he/transfer.py": "a9de7939a8674ab2124f51763d5c699c009dbaf6dc75cb7c13698edb9d23a932",
+    "colon_he/image_input.py": "90b1fe06e83f6a7703d8783b6e776a2cdd81fa24d55704dbf33e876f7d894232",
+    "tools/train_grade.py": "badbf9b81a9a452eaba90c2f3395d995416f34084da14d240637839e9d70f0f8",
+    "tools/crypt_validation.py": "2856169e2fa1f0a0d53c1904ea66fe71e2aac99dee0e9afd1c9263170c0d3b98",
+    "tools/evaluate_coverage.py": "dcdba429fc62c5e115439fa03ff26099013f929e4630961de77a5ec655aa4ffe",
+    "colon_he/pipeline.py": "1ca5b6f5bce0c6916f3e126917f66e71740337dc86ce4b55540fba44a8aa2eb7",
+    "colon_he/statistics.py": "f953795cf7a9d572c3324d8b48e8a6987458c212d4c2db35470589e32512e95f",
+    "weights/crypt_challenger.npz": "6556e0e509d267e81873af3eda9ae53212ae317dac6d435baceeb21255cdcc3f"
+  },
+  "hash_convention": "SHA-256; Python and Markdown line endings canonicalized to LF, all other files as stored.",
+  "endpoint": "Shan cross-section segmentation and relative epithelial injury",
+  "heldout_segmentation": [
+    "079",
+    "083"
+  ],
+  "heldout_injury": [
+    "010",
+    "017",
+    "075",
+    "079",
+    "083"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "train": {
+    "n_mice": 12,
+    "mae_z": 0.2858855981724773,
+    "rmse_z": 0.39442948924840987,
+    "spearman": 0.9279566588748658,
+    "band_order": [
+      "lower",
+      "intermediate",
+      "higher"
+    ],
+    "confusion_true_rows": [
+      [
+        3,
+        1,
+        0
+      ],
+      [
+        0,
+        2,
+        0
+      ],
+      [
+        0,
+        2,
+        4
+      ]
+    ],
+    "band_accuracy": 0.75,
+    "mean_recall_supported_bands": 0.8055555555555555,
+    "two_band_errors": 0,
+    "quadratic_weighted_kappa": 0.82,
+    "equal_mouse_mean_single_section_mae_z": 0.2858855981724773,
+    "train_median_baseline_mae_z": 0.7981666666666666,
+    "fraction_vs_injury_spearman": -0.9279566588748658,
+    "excluded_empty_mucosa_sections": 0,
+    "sections": 12
+  },
+  "val": {
+    "n_mice": 4,
+    "mae_z": 0.694201966393843,
+    "rmse_z": 0.8300959659625243,
+    "spearman": 0.6000000000000001,
+    "band_order": [
+      "lower",
+      "intermediate",
+      "higher"
+    ],
+    "confusion_true_rows": [
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "band_accuracy": 0.5,
+    "mean_recall_supported_bands": 0.5,
+    "two_band_errors": 0,
+    "quadratic_weighted_kappa": 0.4285714285714286,
+    "equal_mouse_mean_single_section_mae_z": 0.694201966393843,
+    "train_median_baseline_mae_z": 0.7569999999999999,
+    "fraction_vs_injury_spearman": -0.6000000000000001,
+    "excluded_empty_mucosa_sections": 0,
+    "sections": 4
+  }
+}

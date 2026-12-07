@@ -1,0 +1,16 @@
+{
+  "locked_utc": "2026-12-07T06:34:43.771647+00:00",
+  "counts": {
+    "added_train": 96,
+    "added_val": 32,
+    "added_test": 64
+  },
+  "cohort_lock_sha256": "62d1732f0b19156afd838077312fd364cd764b98852b4691b14985c504de6d73",
+  "original_lock_sha256": "cf989e86dc177c69af5179721c704010c11646d1df96b835ee08fd9db3065176",
+  "frozen_model_sha256": "da5d82ebbfc297f2c4f7f7762b2012f76d2f38a5f123655ba9a8517a13598e9a",
+  "original_freeze_sha256": "3875edd6e793efd9018939d672a59cdefaa2edd227d284d54b356bf5199eda92",
+  "replication_lock_sha256": "f903ae8404df03896867aef4e8931ca75a32f1d17c622d7f59360a67ffc913fe",
+  "selection": "Distinct new mice, dates may overlap; each selected litter is distinct and absent from both earlier panels. Test then validation then training by salted specimen hash. Numbered native paired photographs; no score use or replacement.",
+  "model": "Fixed original multi-scale image encoder and ridge alpha=100. Fit on original 580 development animals plus eligible added_train. No feature choice or tuning. Fresh validation and test predictions for both candidate and original are jointly locked before retrieving either panel's scores. Original software remains the primary version.",
+  "endpoint": "Mouse-equal section-level original epithelial subscore MAE. Secondary half-up integer accuracy, mouse bootstrap 95% intervals and paired change in MAE. Separate validation and test panels."
+}

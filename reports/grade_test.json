@@ -1,0 +1,72 @@
+{
+  "selected": {
+    "n_mice": 5,
+    "mae_z": 0.32113604068750784,
+    "rmse_z": 0.425650392325264,
+    "spearman": 0.8944271909999159,
+    "band_order": [
+      "lower",
+      "intermediate",
+      "higher"
+    ],
+    "confusion_true_rows": [
+      [
+        3,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "band_accuracy": 0.8,
+    "mean_recall_supported_bands": 0.875,
+    "two_band_errors": 0,
+    "quadratic_weighted_kappa": 0.8484848484848485,
+    "single_section_mouse_macro_mae_z": 0.40410175039935325,
+    "single_section_mouse_macro_band_accuracy": 0.8,
+    "n_images": 28
+  },
+  "development_mean_baseline": {
+    "n_mice": 5,
+    "mae_z": 1.2787499999999998,
+    "rmse_z": 1.3040153996406636,
+    "spearman": null,
+    "band_order": [
+      "lower",
+      "intermediate",
+      "higher"
+    ],
+    "confusion_true_rows": [
+      [
+        0,
+        4,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ]
+    ],
+    "band_accuracy": 0.0,
+    "mean_recall_supported_bands": 0.0,
+    "two_band_errors": 0,
+    "quadratic_weighted_kappa": 0.0,
+    "single_section_mouse_macro_mae_z": 1.2787499999999998,
+    "single_section_mouse_macro_band_accuracy": 0.0,
+    "n_images": 28
+  }
+}

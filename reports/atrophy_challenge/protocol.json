@@ -1,0 +1,59 @@
+{
+  "utc": "2026-12-07T06:32:08.876700+00:00",
+  "stage": "locked before fitting either challenge model",
+  "manifest_sha256": "7fced84e13893a2c5d9065f2796a64c543cf3d025b76781ff9e0308c5fe47b37",
+  "published_teacher_sha256": "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3",
+  "folds": {
+    "002": {
+      "hold_out_mouse": "002",
+      "train_mice": [
+        "005",
+        "013",
+        "016",
+        "077"
+      ],
+      "train_sections": [
+        "DSS-2018-28-005_1",
+        "DSS-2018-28-005_3",
+        "DSS-2018-28-013_10",
+        "DSS-2018-28-013_13",
+        "DSS-2018-28-013_a1",
+        "DSS-2018-28-016_1",
+        "DSS-2018-28-016_8",
+        "DSS-2018-28-077_1"
+      ],
+      "evaluation_sections": [
+        "DSS-2018-28-002_1",
+        "DSS-2018-28-002_2",
+        "DSS-2018-28-002_5"
+      ]
+    },
+    "005": {
+      "hold_out_mouse": "005",
+      "train_mice": [
+        "002",
+        "013",
+        "016",
+        "077"
+      ],
+      "train_sections": [
+        "DSS-2018-28-002_1",
+        "DSS-2018-28-002_2",
+        "DSS-2018-28-002_5",
+        "DSS-2018-28-013_10",
+        "DSS-2018-28-013_13",
+        "DSS-2018-28-013_a1",
+        "DSS-2018-28-016_1",
+        "DSS-2018-28-016_8",
+        "DSS-2018-28-077_1"
+      ],
+      "evaluation_sections": [
+        "DSS-2018-28-005_1",
+        "DSS-2018-28-005_3"
+      ]
+    }
+  },
+  "fit": "From-scratch independent five-level 8-input U-Net, seed 317021 for each fold, 720 fixed Adam cosine updates, 4 manual 192x192 patches per step, 1 um/pixel. Same standard historical challenger train_model, augmentation and tissue-conditional supervised loss. No weak labels, pretraining, checkpoint selection or threshold tuning. Freeze both complete models before any challenge evaluation.",
+  "reference": "0.5 um native pixels. Threshold scores strictly >127; both predicted and manual gland pixels intersect the original manual mucosa. Each source gland_anno.json polygon independently intersects this same manual gland union. Read all original source attributes; additionally report atropic, atropic_light, atropic_severe separately and combined, even if zero. Per true polygon, report exact zero overlap and coverage >=50%. Count all eligible polygons and report empty polygons.",
+  "report": "Per animal, pool native TP/FP/FN across its sections for Dice, sensitivity, precision; report signed and absolute native section area errors. Tabulate gland coverage by mouse and original attribute. Also report section-average mouse metrics and descriptive equal-mouse means; no claim of population precision or external validation from two selected affected mice. A separate fixed Shan prediction uses the very same manual mucosa; published training overlap is possible. Reused development data cannot select a deployment model."
+}

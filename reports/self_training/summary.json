@@ -1,0 +1,40 @@
+{
+  "status": "research-only validation; no default changed",
+  "paired_steps": 480,
+  "validation_mouse_count": 2,
+  "validation_section_count": 4,
+  "mouse_macro": {
+    "manual_only": {
+      "dice": 0.7784115651111699,
+      "sensitivity": 0.8045091462138622,
+      "precision": 0.761815980909502,
+      "crypt_fraction_error_pp": 1.7232708928543603,
+      "area_error_mm2": 0.005760499999999998,
+      "absolute_area_error_mm2": 0.07296825
+    },
+    "teacher_assisted": {
+      "dice": 0.7995579092869165,
+      "sensitivity": 0.8203815570706146,
+      "precision": 0.7893193234418299,
+      "crypt_fraction_error_pp": 0.9769075468896538,
+      "area_error_mm2": -0.0005739999999999981,
+      "absolute_area_error_mm2": 0.075511
+    },
+    "historical_supervised_1800": {
+      "dice": 0.8675553053931612,
+      "sensitivity": 0.8973333928374629,
+      "precision": 0.8444326067427494,
+      "crypt_fraction_error_pp": 2.0240529072948314,
+      "area_error_mm2": 0.011958416666666666,
+      "absolute_area_error_mm2": 0.05536316666666667
+    }
+  },
+  "paired_pseudo_minus_manual": {
+    "dice": 0.021146344175746568,
+    "sensitivity": 0.015872410856752395,
+    "precision": 0.02750334253232789,
+    "crypt_fraction_error_pp": -0.7463633459647065,
+    "area_error_mm2": -0.006334499999999996,
+    "absolute_area_error_mm2": 0.0025427499999999964
+  }
+}

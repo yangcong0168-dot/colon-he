@@ -1,0 +1,166 @@
+{
+  "n_photos": 308,
+  "n_mice": 154,
+  "n_grades_released": 279,
+  "release_fraction": 0.9058441558441559,
+  "mice_with_any_released": 142,
+  "mice_with_all_released": 137,
+  "n_photo_scale_bar": 307,
+  "n_photo_fallback_requested": 1,
+  "reasons": {
+    "released": 279,
+    "withheld_color_review": 29
+  },
+  "camera_decisions": {
+    "unchanged": 194,
+    "corrected": 85,
+    "review": 29
+  },
+  "all_scored": {
+    "n_mice": 154,
+    "n_sections": 308,
+    "single_section_mouse_macro_mae": 0.2683464424906061,
+    "single_section_mouse_macro_rmse": 0.36781459939252376,
+    "exact_rounded_grade_accuracy_mouse_macro": 0.7272727272727273,
+    "distant_errors_mouse_macro": 0.003246753246753247,
+    "quadratic_weighted_kappa": 0.8478537360890303,
+    "per_grade_recall": [
+      0.78,
+      0.75,
+      0.58,
+      0.7105263157894737
+    ],
+    "confusion_image_counts_true_rows": [
+      [
+        78,
+        22,
+        0,
+        0
+      ],
+      [
+        23,
+        90,
+        6,
+        1
+      ],
+      [
+        0,
+        18,
+        29,
+        3
+      ],
+      [
+        0,
+        0,
+        11,
+        27
+      ]
+    ],
+    "confusion_mouse_weights_true_rows": [
+      [
+        39.0,
+        11.0,
+        0.0,
+        0.0
+      ],
+      [
+        11.5,
+        45.0,
+        3.0,
+        0.5
+      ],
+      [
+        0.0,
+        9.0,
+        14.5,
+        1.5
+      ],
+      [
+        0.0,
+        0.0,
+        5.5,
+        13.5
+      ]
+    ],
+    "mouse_pooled_prediction_mae": 0.21332983708949138,
+    "mouse_pooled_spearman": 0.9118124506141266
+  },
+  "grade_released_only": {
+    "n_mice": 142,
+    "n_sections": 279,
+    "single_section_mouse_macro_mae": 0.2441666625538468,
+    "single_section_mouse_macro_rmse": 0.3375081296793599,
+    "exact_rounded_grade_accuracy_mouse_macro": 0.7535211267605634,
+    "distant_errors_mouse_macro": 0.0,
+    "quadratic_weighted_kappa": 0.8688256331076711,
+    "per_grade_recall": [
+      0.8020833333333334,
+      0.7857142857142857,
+      0.5897435897435898,
+      0.7027027027027027
+    ],
+    "confusion_image_counts_true_rows": [
+      [
+        76,
+        19,
+        0,
+        0
+      ],
+      [
+        18,
+        86,
+        6,
+        0
+      ],
+      [
+        0,
+        13,
+        22,
+        3
+      ],
+      [
+        0,
+        0,
+        11,
+        25
+      ]
+    ],
+    "confusion_mouse_weights_true_rows": [
+      [
+        38.5,
+        9.5,
+        0.0,
+        0.0
+      ],
+      [
+        9.0,
+        44.0,
+        3.0,
+        0.0
+      ],
+      [
+        0.0,
+        6.5,
+        11.5,
+        1.5
+      ],
+      [
+        0.0,
+        0.0,
+        5.5,
+        13.0
+      ]
+    ],
+    "mouse_pooled_prediction_mae": 0.18947068229917302,
+    "mouse_pooled_spearman": 0.9291346117049919
+  },
+  "quality_version": "ring_quality_release_v1",
+  "quality_signature": "ce287ba120730f21105f7eb3fbc0cb990e206a0f4bc7f8c237dc08bad25ff0bb",
+  "camera_signature": "9f1ecb44b15bc6f21aa795eb324e33acbf3b26812ced9fcf6353f23aa459df96",
+  "impc_model_sha256": "da5d82ebbfc297f2c4f7f7762b2012f76d2f38a5f123655ba9a8517a13598e9a",
+  "coverage_unit": "canonical photo, with two photos per eligible specimen",
+  "scale_policy": "matched printed 200 \u00b5m bar when available; otherwise embedded calibration or 0.5 \u00b5m/px fallback",
+  "metric_weighting": "equal weight per mouse, averaging its available sections",
+  "original_metric_file": "impc_test_sections.csv",
+  "model_release_eligible": true
+}

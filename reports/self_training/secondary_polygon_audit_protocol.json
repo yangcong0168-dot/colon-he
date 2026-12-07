@@ -1,0 +1,7 @@
+{
+  "utc": "2026-12-07T06:26:34.239709+00:00",
+  "state": "before all supplementary validation inference; no optimization or threshold change",
+  "reference": "Original individual gland_anno.json manual polygons, intersected with manual mucosa and the original union gland mask; include every nonempty intersection, count excluded empty intersections.",
+  "definition": "Per manual polygon, coverage = predicted gland pixels divided by eligible native polygon area. Report fraction with exactly zero predicted pixels and fraction with >=50% coverage, with each true polygon counted once. No claim of 1:1 instance detection or predicted instance precision.",
+  "scope": "Both matched research arms only; historical supervised validation has aggregate TP/FP/FN but no frozen pre-refit per-polygon predictions. Do not rerun val-mixed weights."
+}

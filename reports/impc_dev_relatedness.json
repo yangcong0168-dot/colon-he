@@ -1,0 +1,135 @@
+{
+  "scope": "Only the original training animals. Fixed released architecture and settings; post-selection sensitivity.",
+  "n_original_train_mice": 441,
+  "litter_strata": 352,
+  "folds": [
+    {
+      "split": "litter-fold-1",
+      "fit_mice": 370,
+      "eval_mice": 71,
+      "eval_sections": 142,
+      "mae": 0.26592940408565496,
+      "mean_baseline_mae": 0.8409611724400458,
+      "exact_rounded_grade_accuracy": 0.7183098591549296
+    },
+    {
+      "split": "litter-fold-2",
+      "fit_mice": 346,
+      "eval_mice": 95,
+      "eval_sections": 190,
+      "mae": 0.30338569737158033,
+      "mean_baseline_mae": 0.8572041375114086,
+      "exact_rounded_grade_accuracy": 0.7368421052631579
+    },
+    {
+      "split": "litter-fold-3",
+      "fit_mice": 348,
+      "eval_mice": 93,
+      "eval_sections": 186,
+      "mae": 0.3178045887153164,
+      "mean_baseline_mae": 0.8245859597083179,
+      "exact_rounded_grade_accuracy": 0.7204301075268817
+    },
+    {
+      "split": "litter-fold-4",
+      "fit_mice": 347,
+      "eval_mice": 94,
+      "eval_sections": 188,
+      "mae": 0.2865988680275768,
+      "mean_baseline_mae": 0.7970522410938745,
+      "exact_rounded_grade_accuracy": 0.7393617021276596
+    },
+    {
+      "split": "litter-fold-5",
+      "fit_mice": 353,
+      "eval_mice": 88,
+      "eval_sections": 176,
+      "mae": 0.28721399582272755,
+      "mean_baseline_mae": 0.8259464331702291,
+      "exact_rounded_grade_accuracy": 0.7329545454545454
+    },
+    {
+      "split": "latest-recorded-dates",
+      "fit_mice": 414,
+      "eval_mice": 27,
+      "eval_sections": 54,
+      "mae": 0.433810613530567,
+      "mean_baseline_mae": 0.8317722311683665,
+      "exact_rounded_grade_accuracy": 0.5370370370370371
+    }
+  ],
+  "litter_crossvalidation_pooled": {
+    "n_mice": 441,
+    "n_sections": 882,
+    "single_section_mouse_macro_mae": 0.2935908864351435,
+    "single_section_mouse_macro_rmse": 0.40144160993250877,
+    "exact_rounded_grade_accuracy_mouse_macro": 0.7301587301587301,
+    "distant_errors_mouse_macro": 0.003401360544217687,
+    "quadratic_weighted_kappa": 0.8607803315648681,
+    "per_grade_recall": [
+      0.7816455696202531,
+      0.7516778523489933,
+      0.6643356643356644,
+      0.624
+    ],
+    "confusion_image_counts_true_rows": [
+      [
+        247,
+        68,
+        1,
+        0
+      ],
+      [
+        44,
+        224,
+        30,
+        0
+      ],
+      [
+        0,
+        35,
+        95,
+        13
+      ],
+      [
+        0,
+        2,
+        45,
+        78
+      ]
+    ],
+    "confusion_mouse_weights_true_rows": [
+      [
+        123.5,
+        34.0,
+        0.5,
+        0.0
+      ],
+      [
+        22.0,
+        112.0,
+        15.0,
+        0.0
+      ],
+      [
+        0.0,
+        17.5,
+        47.5,
+        6.5
+      ],
+      [
+        0.0,
+        1.0,
+        22.5,
+        39.0
+      ]
+    ],
+    "mouse_pooled_prediction_mae": 0.22598198195700475,
+    "mouse_pooled_spearman": 0.925174468884659
+  },
+  "temporal_substudy": {
+    "first_new_date": "2016-11-03T00:00:00Z",
+    "n_reserved_dates": 10,
+    "n_available_dates": 49
+  }
+}

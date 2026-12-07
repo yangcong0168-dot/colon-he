@@ -1,0 +1,9 @@
+{
+  "utc": "2026-12-07T06:38:58.155415+00:00",
+  "before_challenge_evaluation": true,
+  "both_model_sha256": {
+    "002": "96b3904ca8cac0c135770a581fa7aec2c958adc7441b5c840a054e7ef44b8505",
+    "005": "9c1fad1fe484e76e3178a9fbb456fd0058ffbeb03d62d0802853181b503afdc6"
+  },
+  "protocol_sha256": "9f43cd82be4145613db3c2cec36def1e6fb377f3c76a16910d9c87c0c5651821"
+}

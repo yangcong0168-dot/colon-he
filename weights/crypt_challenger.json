@@ -1,0 +1,20 @@
+{
+  "version": "manual_mucosa_crypt_v1",
+  "grid_mpp": 1.0,
+  "weights": "crypt_challenger.npz",
+  "sha256": "6556e0e509d267e81873af3eda9ae53212ae317dac6d435baceeb21255cdcc3f",
+  "score_threshold": 127,
+  "seed": 317021,
+  "batches": 1800,
+  "refit_mice": [
+    "002",
+    "005",
+    "013",
+    "016",
+    "077"
+  ],
+  "shan_validation_mouse_macro_dice": 0.8883293092470776,
+  "independent_validation_mouse_macro_dice": 0.8675553053931612,
+  "required_gain": 0.015,
+  "selected_backend": "shan"
+}

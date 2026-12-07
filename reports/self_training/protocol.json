@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-07T06:24:13.551974+00:00",
+  "source_panel_sha256": "b7d901039ad7b6df388bff5ccb58d911e6cc39020500d22a35b04679011967bc",
+  "teacher_sha256": "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3",
+  "external_supervised_val_report_sha256": "4c1558aac8df9a32ff07be12a245b58ed3e11cb847a0cb5a6be895fed72586f9",
+  "design": "Train two new randomly initialized models with exactly the same weights initially, manual batches and Adam update count. Never initialize from a fitted student or change the released defaults.",
+  "architecture": "Frozen independent 8-input, five-level U-Net architecture at 1 micrometre/pixel. Source native H&E and true masks are 0.5 micrometre/pixel.",
+  "manual": "7 sections from three original train mice. Ignore every pixel outside expert mucosa, true gland mask threshold strictly >127. Per-step sample 3 manual patches balanced over mice and over crypt interior/border/nongland tissue.",
+  "unlabeled": "First eight lexically sorted extra train mouse IDs outside all manual mice; first available unique original section per mouse. No original validation/test image enters training or weak labels.",
+  "teacher_targets": "Published Shan teacher only; native uint8 probability cached by image and teacher hash. Nearest-neighbor resize to 1 um grid. Positive >=240 in candidate tissue, negative <=15 in candidate tissue AND within 30um of a positive. Ignore all other pixels. Candidate tissue = average optical density >0.07 dilated with radius 8um.",
+  "training": "Seed 20261208, 128x128 patches. Uniform rotation over quadrants plus +/-12 degrees, optional reflection, zoom 0.90-1.10, crypt_features optical-density/stain jitter. Adam cosine decay 0.0015 to 0.00015 over 480 steps. Same manual boundary-weighted BCE plus soft Dice in both arms. Teacher-assisted arm adds 0.30 times masked BCE plus soft Dice on one extra weak patch per update, BN frozen on that patch. Never use teacher confidence from manual or validation cases as training targets.",
+  "stopping": "Prefer 480 fixed paired updates. Save both at 160,320,480. If 06:47 UTC is reached choose the largest joint checkpoint already completed, independent of validation. Validation occurs only after both weights have been sealed. No threshold/hyperparameter search.",
+  "metrics": "Native uint8 score strictly >127 inside expert mucosa for the four manual development validation sections only. Report native TP/FP/FN, precision, recall, Dice, and signed/absolute gland area error (mm2) plus signed crypt area fraction error (percentage points). Within each mouse average its sections; weight mice equally. Include the earlier 1800-step supervised-only development result for context. No test data, deployment change or statistical efficacy claim."
+}

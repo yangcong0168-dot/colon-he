@@ -1,0 +1,19 @@
+{
+  "feature_version": "murine_he_multiscale_v1",
+  "grid_mpp": 3.0,
+  "forest": "mucosa_rtrees.xml.gz",
+  "vote_threshold": 0.6,
+  "max_depth": 16,
+  "trees": 64,
+  "seed": 43197,
+  "validation_mouse_macro_dice": 0.7881971024209082,
+  "refit_mice": [
+    "002",
+    "005",
+    "013",
+    "016",
+    "077"
+  ],
+  "source": "Shan et al. (2021), https://doi.org/10.1371/journal.pone.0252429",
+  "forest_sha256": "42f47629e8cd902a8af46c0497bd550f564b21f3ff95914f06513bf27309f7b4"
+}

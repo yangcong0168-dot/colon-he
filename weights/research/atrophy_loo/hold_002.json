@@ -1,0 +1,16 @@
+{
+  "version": "manual_mucosa_crypt_v1",
+  "grid_mpp": 1.0,
+  "score_threshold": 127,
+  "weights": "hold_002.npz",
+  "sha256": "96b3904ca8cac0c135770a581fa7aec2c958adc7441b5c840a054e7ef44b8505",
+  "heldout_mouse": "002",
+  "train_mice": [
+    "005",
+    "013",
+    "016",
+    "077"
+  ],
+  "research_only": true,
+  "steps": 720
+}

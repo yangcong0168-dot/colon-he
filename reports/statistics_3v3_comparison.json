@@ -1,0 +1,40 @@
+{
+  "endpoint": "mouse crypt area percentage",
+  "model_signature": "817f4d7cf2c09df6a41400b9782c01bdc82f6aa9629c97be1b23d6c81f1cb9af",
+  "mice_excluded_from_crypt_endpoint": [],
+  "groups": {
+    "DSS": {
+      "n_mice": 3,
+      "mean_pct": 20.64115949172088
+    },
+    "naive": {
+      "n_mice": 3,
+      "mean_pct": 42.66533506323281
+    }
+  },
+  "two_group_comparison": {
+    "contrast": "naive minus DSS",
+    "percentage_points": 22.02417557151193,
+    "p_two_sided": 0.2,
+    "method": "exact",
+    "assignments": 20,
+    "assumption": "Independent mice and exchangeable group labels under the null."
+  },
+  "impc_epithelial_score_groups": {
+    "DSS": {
+      "n_mice": 3,
+      "mean_score_0_3": 0.8295129832857953
+    },
+    "naive": {
+      "n_mice": 3,
+      "mean_score_0_3": 0.22537898363468137
+    }
+  },
+  "secondary_epithelial_score_comparison": {
+    "contrast": "naive minus DSS",
+    "mean_score_difference": -0.6041339996511139,
+    "p_two_sided_exploratory": 0.2,
+    "method": "exact",
+    "assignments": 20
+  }
+}

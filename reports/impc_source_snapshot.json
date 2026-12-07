@@ -1,0 +1,49 @@
+{
+  "as_of_utc": "2026-12-07",
+  "source_accession": "S-BIAD3147",
+  "source_license": "CC BY 4.0",
+  "url": "https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147",
+  "source_snapshot": [
+    {
+      "file": "cohort_lock.csv",
+      "bytes": 599220,
+      "sha256": "cf989e86dc177c69af5179721c704010c11646d1df96b835ee08fd9db3065176"
+    },
+    {
+      "file": "upstream/impc_images.json",
+      "bytes": 7483303,
+      "sha256": "45bde3c51a98954449bb8718f84da52b9090e0192d463bbe12f6dacf97b08351"
+    },
+    {
+      "file": "upstream/image_increments.json",
+      "bytes": 2579696,
+      "sha256": "55d4f3abf0fbb82b88782478fa049d7d2d4f50fcf150a410ffe54d92bb1b4352"
+    },
+    {
+      "file": "upstream/study.json",
+      "bytes": 8779,
+      "sha256": "91852f71568156e378270a8890b7e62e10fae0a14d6c671fbd3ee417f038dcc6"
+    },
+    {
+      "file": "upstream/protocol.pdf",
+      "bytes": 12823,
+      "sha256": "6763bcb5c89bbd5a8973193ad65df3886dbda8fea6d6600bcd2e6c9ce4929d4c"
+    },
+    {
+      "file": "upstream/images_ko_mice.json",
+      "bytes": 36724924,
+      "sha256": "68c51dac8fe5ad1593ac0993e38ff1acc21ae6ccbf95c0a99616ce98192790fe"
+    },
+    {
+      "file": "upstream/images_wildtype.json",
+      "bytes": 12292690,
+      "sha256": "bff0ac1249c4bd628ef10bb60c9114a19666ce17374b025d0616fa80b7ad7725"
+    },
+    {
+      "file": "sealed/upstream/experiment.json",
+      "bytes": 28273778,
+      "sha256": "80c7d1a62c14f4eac63122c0ebc6a6b68363c4a1d62e4c403c5ce179855905e6"
+    }
+  ],
+  "note": "Solr response-header query timings can change. Compare normalized accession/filename/series membership for future exports."
+}

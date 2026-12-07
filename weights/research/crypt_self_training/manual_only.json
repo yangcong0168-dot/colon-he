@@ -1,0 +1,9 @@
+{
+  "version": "manual_mucosa_crypt_v1",
+  "grid_mpp": 1.0,
+  "score_threshold": 127,
+  "weights": "manual_only.npz",
+  "sha256": "dad2021794c1b8f71c921079c20aab52d8a19d8d56a4345b5e64c7c29ede7da0",
+  "paired_steps": 480,
+  "research_only": true
+}

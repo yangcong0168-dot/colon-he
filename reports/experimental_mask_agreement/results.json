@@ -1,0 +1,18 @@
+{
+  "native": {
+    "sections": 3,
+    "n_released": 3,
+    "n_mice": 2,
+    "mucosa_dice": 0.9478992780058422,
+    "end_to_end_crypt_dice": 0.8857013538499554,
+    "absolute_error_pp": 3.3179383103455287
+  },
+  "dim_green": {
+    "sections": 3,
+    "n_released": 3,
+    "n_mice": 2,
+    "mucosa_dice": 0.9479277745498156,
+    "end_to_end_crypt_dice": 0.8863865921694378,
+    "absolute_error_pp": 3.1609192174901377
+  }
+}

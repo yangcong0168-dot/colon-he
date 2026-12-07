@@ -1,0 +1,17 @@
+{
+  "design": "post-hoc, public-release extent check on the unpainted photos and actual release masks",
+  "selection_sha256": "32a90b8bb5b1f62a17b7ed682e9577d3894f49e582cc51d1c95dd0bbc2f9dbfc",
+  "release_version": "structural_extent_release_v1",
+  "release_criteria_sha256": "4291a681ac4855c0a86baabef935191df5d27328ea3aec2128306c8872e2099f",
+  "criteria": {
+    "min_mucosa_frame_fraction": 0.95,
+    "min_stable_glass_fraction": 0.05,
+    "min_sum_exclusive": 1.05
+  },
+  "release_code_sha256": "48fb68aa7c32ee75a7164cb9ef82f1251ffec254e2112f150cdf9fb02dad287b",
+  "selected": 16,
+  "failed_tissue_precheck": 0,
+  "extent_checked": 16,
+  "extent_passed": 7,
+  "extent_review_triggered": 9
+}

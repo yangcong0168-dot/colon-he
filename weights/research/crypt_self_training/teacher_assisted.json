@@ -1,0 +1,9 @@
+{
+  "version": "manual_mucosa_crypt_v1",
+  "grid_mpp": 1.0,
+  "score_threshold": 127,
+  "weights": "teacher_assisted.npz",
+  "sha256": "f2b1ae9fca4ac69aad885bfa59ded2fe92136cb2827f2f3f3f9c7905fb803cf1",
+  "paired_steps": 480,
+  "research_only": true
+}

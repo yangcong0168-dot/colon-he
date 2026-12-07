@@ -1,0 +1,12 @@
+{
+  "utc_locked": "2026-12-07T06:25:15.170927+00:00",
+  "sample": "Alphabetically first 20 of 37 distinct specimen_id values, section 1; no replacements; native matched 200 um ruler required.",
+  "digits": "0.5 um/px full unpainted field in both arms; mpp=200/native bar length, square pixels.",
+  "source_arm": "Frozen published Shan >127 and final mucosa, using released camera policy on original calibrated frame.",
+  "challenger_arm": "Frozen Shan-training-only independent crypt network >127 and same mucosa on whitepoint-balanced frame. Require bright-glass support >=5% and every estimated white channel >=100/255. Use gains 255/each camera-estimated glass channel, no requirement for strong cast. Ineligible unadjusted fraction is diagnostic only.",
+  "disposition": "Raw is each method\u2019s automatic fraction before review. Released requires verified ruler, tissue precheck, nonempty mucosa, full field, eligible color and release._check_extent passing. Keep all selected rows; log every failed condition.",
+  "analysis": "Lock per-image predictions and their SHA before opening independent epithelial scores. Spearman versus official 0\u20133 section-1 epithelial score for raw and released; paired bootstrap over distinct mice, 10000, seed 20261207. Small N; fewer than 3 or constant values unmeasurable. Report coverage and elapsed wall time.",
+  "sha256_sampling": "842d479402d2c31840aee4e7321b7891995ccd11b15f43e8a87d6751e1d9b9b5",
+  "premeasurement_amendment_utc": "2026-12-07T06:25:42.068772+00:00",
+  "zero_predicted_crypt_criterion": "If nonempty predicted mucosa contains zero detected crypt pixels, keep the raw fraction as zero and withhold the released figure in both arms with review_no_detected_crypts. Fixed before measuring this 20-mouse cohort, motivated by the earlier 16-mouse study."
+}

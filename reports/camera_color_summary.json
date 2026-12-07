@@ -1,0 +1,40 @@
+{
+  "camera_file": "0a4b766de88cdb50e9a511431b5829d6_s1.jpg",
+  "camera_sha256": "db7feee74f1100d3c04297c85b41e7567521af48f5626ad8238297dd46cd54d1",
+  "camera_glass_rgb": [
+    250.0,
+    172.0,
+    155.0
+  ],
+  "gland_sha256": "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3",
+  "mucosa_sha256": "85175396aa8a7de6e68829749fe7c12370e1bb6d4648e02ca5f2d6bcac9a3b9e",
+  "mouse_macro_measures": {
+    "original": {
+      "n_mice_with_fraction": 2,
+      "mucosa_dice": 0.8629405043551435,
+      "gland_dice_manual_mucosa": 0.8883293092470776,
+      "manual_crypt_percent": 41.67136933775846,
+      "automatic_crypt_percent": 33.36709768651933,
+      "fraction_error_pp": -8.304271651239128,
+      "absolute_fraction_error_pp": 8.304271651239128
+    },
+    "tinted": {
+      "n_mice_with_fraction": 2,
+      "mucosa_dice": 0.3001071113114623,
+      "gland_dice_manual_mucosa": 0.0,
+      "manual_crypt_percent": 41.67136933775846,
+      "automatic_crypt_percent": 0.0,
+      "fraction_error_pp": -41.67136933775846,
+      "absolute_fraction_error_pp": 41.67136933775846
+    },
+    "white_balanced": {
+      "n_mice_with_fraction": 2,
+      "mucosa_dice": 0.8789006018350609,
+      "gland_dice_manual_mucosa": 0.8862924707028094,
+      "manual_crypt_percent": 41.67136933775846,
+      "automatic_crypt_percent": 34.46036372091195,
+      "fraction_error_pp": -7.211005616846512,
+      "absolute_fraction_error_pp": 7.211005616846512
+    }
+  }
+}
