@@ -1,14 +1,14 @@
-# IMPC 原始上皮评分在公版软件中的覆盖率
+# How often the released software reports an IMPC epithelial score
 
-154 只保留小鼠各有两张可配对照片。软件在 **279/308 张（90.6%）** 上公开了 IMPC 0–3 上皮分级。142 只小鼠至少有一张获得分级，137 只的两张均获得分级。其余 29 张都出现强色偏，且缺少足够稳定的玻片背景来支持自动处理。
+Each of the 154 held-out mice had two matched photos. The software reported an IMPC epithelial score on the 0–3 scale for **279/308 photos (90.6%)**. Of the 154 mice, 142 had at least one scored photo and 137 had both photos scored. The remaining 29 photos all showed a strong color cast without enough stable glass background to support automated correction.
 
-| 统计对象 | 照片 | 小鼠 | 0–3 分平均绝对误差 | 四舍五入后分级一致率 |
+| Evaluation set | Photos | Mice | Mean absolute error on the 0–3 scale | Agreement after rounding to integer grades |
 | --- | ---: | ---: | ---: | ---: |
-| 模型评估的全部保留照片 | 308 | 154 | 0.268 | 72.7% |
-| 软件实际公开分级的照片 | 279 | 142 | 0.244 | 75.4% |
+| All held-out photos evaluated by the model | 308 | 154 | 0.268 | 72.7% |
+| Photos for which the software reported a score | 279 | 142 | 0.244 | 75.4% |
 
-每只小鼠先在其可用切片内取平均，再等权汇总小鼠。MAE 使用原始数值，包括参考资料中的小数。分级一致率按最近的 0、1、2 或 3 计算，恰好 0.5 向上取整。公开子集的表现受到样本选择影响。按参考分级从 0 至 3，其覆盖分别为 **95/100、110/120、38/50、36/38**，其中参考 2 级仅有 76% 通过。
+We averaged the available sections within each mouse, then weighted mice equally. Mean absolute error (MAE) uses the original scores, including fractional reference values. Grade agreement uses the nearest integer from 0 to 3, with half points rounded up. Which photos passed the checks affects performance in the reported subset. For reference grades 0 through 3, coverage was **95/100, 110/120, 38/50 and 36/38**, respectively. Only 76% of grade 2 photos passed.
 
-307 张照片的印刷 200 µm 尺标通过模板核对，另 1 张按 0.5 µm/px 假设处理。194 张走普通图像路径，85 张满足强色偏自动校正条件，29 张进入颜色复核。色偏校正用于隐窝分割，IMPC 仍用原图和其自身的预处理估分。额外的黏膜范围复核仅影响结构面积的发布，对这里的上皮分级和覆盖率没有影响。
+The printed 200 µm scale bar matched the template on 307 photos. One photo used an assumed 0.5 µm/px. The software processed 194 photos through its ordinary image path, automatically corrected strong color casts on 85, and referred 29 for color review. Color correction applies to crypt segmentation. The IMPC estimator uses the original image with its own preprocessing. The additional mucosal extent check affects reporting of structural area measurements only. The epithelial scores and coverage here are independent of that check.
 
-这次检查使用同一个 IMPC/Sanger 图像来源的保留小鼠。用户自己实验室的扫描、取材、基因型和染色条件可能不同。公版报告低误差的依据限于这里实际评估的数据。 [逐图结果](sections.csv) · [逐鼠覆盖](mice.csv) · [完整统计](summary.json) · [预先记录的评分公开规则](../../QC_RELEASE.md)
+These held-out mice came from the same IMPC/Sanger image source. Slide scanning, tissue sampling, genotype and staining may differ in another laboratory. The error estimates apply to the data evaluated here. [Results by photo](sections.csv) · [Coverage by mouse](mice.csv) · [Full statistics](summary.json) · [Prespecified score reporting rules](../../QC_RELEASE.md)

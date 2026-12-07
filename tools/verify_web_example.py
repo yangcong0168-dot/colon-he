@@ -33,9 +33,9 @@ def test(example):
                 raise RuntimeError(response.get_data(as_text=True))
             page = client.get(response.location)
             required_label = (
-                "IMPC 上皮损伤估计"
+                "IMPC epithelial injury estimate"
                 if expected.get("impc_epithelial_injury", {}).get("grade") is not None
-                else "隐窝分析结果"
+                else "Crypt analysis results"
             )
             if page.status_code != 200 or required_label not in page.get_data(
                 as_text=True
@@ -76,7 +76,7 @@ def test(example):
                         )
                 if s[
                     "measurement_status"
-                ] == "review_mucosa_extent" and "待复核" not in page.get_data(
+                ] == "review_mucosa_extent" and "Needs review" not in page.get_data(
                     as_text=True
                 ):
                     raise ValueError(

@@ -65,7 +65,7 @@ class PublicationQuality(unittest.TestCase):
                     p = root / f"source{n}.png"
                     dest = root / f"result{n}"
                     img.save(p)
-                    with self.assertRaisesRegex(ValueError, "组织纹理太少"):
+                    with self.assertRaisesRegex(ValueError, "Too little stained tissue texture"):
                         analysis.analyze(p, dest, mpp=0.5)
                     self.assertFalse(dest.exists())
                 infer.assert_not_called()
@@ -169,7 +169,7 @@ class PublicationQuality(unittest.TestCase):
                     slide = opener.return_value.__enter__.return_value
                     slide.dimensions = (100_000, 100_000)
                     slide.properties = {}
-                    with self.assertRaisesRegex(ValueError, "视野过大"):
+                    with self.assertRaisesRegex(ValueError, "field is too large"):
                         analysis.preflight(root / ("large" + suffix), 0.5)
                     slide.read_region.assert_not_called()
                     slide.get_thumbnail.assert_not_called()
@@ -179,7 +179,7 @@ class PublicationQuality(unittest.TestCase):
             root = Path(tmp)
             p = root / "input.tif"
             Image.fromarray(textured()).save(p)
-            with self.assertRaisesRegex(ValueError, "标尺"):
+            with self.assertRaisesRegex(ValueError, "pixel size"):
                 analysis.analyze(p, root / "invalid")
             self.assertFalse((root / "invalid").exists())
 
@@ -190,7 +190,7 @@ class PublicationQuality(unittest.TestCase):
 
             with (
                 patch.object(analysis.camera, "analyze", side_effect=changed),
-                self.assertRaisesRegex(ValueError, "发生变化"),
+                self.assertRaisesRegex(ValueError, "changed during"),
             ):
                 analysis.analyze(p, root / "changed", mpp=0.5)
             self.assertFalse((root / "changed").exists())

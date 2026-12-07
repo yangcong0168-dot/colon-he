@@ -1,10 +1,10 @@
-# 扩展研究的独立测试组中的网页上皮损伤分级
+# Web app epithelial injury grading — Independent test set of the expansion study
 
-沿用已发布程序的图像质量、显微照片颜色和物理视野检查。固定分级模型对 63 只鼠的 126 张图给出预测；网页实际放行 111 张（88.1%）。60 只鼠至少一张可给分，51 只鼠的所有照片均可给分。126 张有匹配的 200 µm 比例尺，其余 0 张走网页默认校准路径。
+We applied the released software's image quality, color and physical field-of-view checks. The frozen model predicted scores for 126 photographs from 63 mice. The app displayed scores for 111 images (88.1%). At least one image received a score in 60 mice, and every image received a score in 51 mice. A matching 200 µm scale bar was available in 126 images. The other 0 used the app's default calibration path.
 
-| 图像范围 | 每只鼠等权的平均绝对误差，0–3 分 | 每只鼠等权的整数分级一致率 |
+| Images evaluated | Mouse-weighted MAE on the 0–3 scale | Mouse-weighted rounded-grade agreement |
 |---|---:|---:|
-| 全部有参考分的照片 | 0.316 | 65.1% |
-| 网页放行的照片 | 0.320 | 63.3% |
+| All images with a reference score | 0.316 | 65.1% |
+| Images graded by the app | 0.320 | 63.3% |
 
-15 张因色偏且缺少符合校正条件的稳定玻片背景，未予分级。表中先在鼠内取平均，再让每只可评估的小鼠等权。放行子集的表现受哪些照片通过检查影响。此次仅检验上皮损伤分项，画出的隐窝边界没有独立专家掩膜可供比较。[逐张结果](sections.csv) · [逐鼠放行数量](mice.csv) · [数值与校验](summary.json) · [公共图像来源](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147)
+Images withheld: 15 due to a color cast with insufficient stable glass for correction. The table averages within each mouse and weights each evaluable mouse equally. The graded subset depends on which images pass the checks. This study evaluated the epithelial injury subscore. Independent expert crypt masks were unavailable for a boundary comparison. [Image-level results](sections.csv) · [Grading coverage by mouse](mice.csv) · [Metrics and checksums](summary.json) · [Public image source](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147)

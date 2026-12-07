@@ -2,6 +2,8 @@
 
 The final interface accepts a single calibrated upload for the primary readout and an optional independent crypt mask. The integrated version passed 30 automated tests. Its distribution manifest identifies 46 runtime files including both launchers and both segmentation implementations. Run `python tools/verify_release.py --require-downloaded` after fetching the two external weights. [Runtime checksums](weights/runtime_manifest.json) · [Combined-upload verification](tools/verify_combined_upload.py)
 
+The English release translates the interface, report text, and descriptive score labels. Use the current runtime manifest to verify this distribution. The study freeze files record the source and model checksums at the time each study was locked. For comparison, the first published GitHub snapshot contains the interface and documentation as they appeared before translation. [Pre-translation source snapshot](https://github.com/yangcong0168-dot/colon-he/tree/bfcc20bb5c18c410e97535ff772cb01b38a1f08b)
+
 Checked on 7 December 2026 using 64-bit Windows and CPython 3.12.16. We assembled a separate source tree from Git's tracked and nonignored project files. This excluded the working environment, local caches, raw cohorts and the two third-party model binaries. The test used a new virtual environment with no system site packages.
 
 | Check | Observed result |

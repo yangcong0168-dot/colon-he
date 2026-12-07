@@ -53,12 +53,12 @@ def generate(root):
     replication = json_file(root / "impc_replication/results.json")
     replica = replication["frozen_model"]
     external_rank = (
-        f"{cross['spearman']:.3f}" if cross["spearman"] is not None else "无法估计"
+        f"{cross['spearman']:.3f}" if cross["spearman"] is not None else "not estimable"
     )
     external_p = (
         f"{cross['p_exact_two_sided']:.3f}"
         if cross["p_exact_two_sided"] is not None
-        else "无法估计"
+        else "not estimable"
     )
     candidate_names = {
         "mean": "Training mean",
@@ -75,7 +75,7 @@ def generate(root):
         for k, row in enumerate(counts)
     )
     recalls = ", ".join(
-        f"{i} 分 {v:.0%}" if v is not None else f"{i} 分无样本"
+        f"grade {i}, {v:.0%}" if v is not None else f"grade {i}, no observations"
         for i, v in enumerate(result["per_grade_recall"])
     )
     sections = "\n".join(
@@ -84,65 +84,65 @@ def generate(root):
     )
     color = json_file(root / "camera_color_summary.json")["mouse_macro_measures"]
     note = (
-        f"在 4 张开发图上模拟同一显微相机的红色照明，原图、偏色图与白平衡后隐窝 Dice 依次为 "
-        f"{color['original']['gland_dice_manual_mucosa']:.3f}、{color['tinted']['gland_dice_manual_mucosa']:.3f}、"
-        f"{color['white_balanced']['gland_dice_manual_mucosa']:.3f}。这是已知人工轮廓的配对扰动试验。"
+        f"A simulated red illumination cast was applied to four development images with manual outlines. Crypt Dice was "
+        f"{color['original']['gland_dice_manual_mucosa']:.3f} before the simulation, {color['tinted']['gland_dice_manual_mucosa']:.3f} under the cast, and "
+        f"{color['white_balanced']['gland_dice_manual_mucosa']:.3f} after white balancing the same images."
     )
-    text = f"""# 小鼠结肠 H&E 单图分析结果
+    text = f"""# Mouse colon H&E analysis of a single cross section
 
-本次交付包含两个单独检验的终点。软件从一个横切肠环自动计算隐窝占黏膜的面积比例，同时估计 IMPC 研究对同张切片记录的上皮损伤分项。分项原标度为 0–3，部分记录有小数。所有重复切片都随所属小鼠进入同一组。用户实验中的 CD4-Cre Opa1 KO 小鼠没有进入这些公开数据评估。
+We evaluated two endpoints separately. For a single transverse colon ring, the software measures crypt area as a percentage of mucosal area and estimates the IMPC epithelial injury subscore for the same section. The original subscore ranges from 0 to 3 and includes fractional values. All sections from a mouse stayed in the same partition. These public evaluations did not include CD4-Cre Opa1 KO mice from the intended experiment.
 
-| 保留测试任务 | 数据规模 | 实际结果 |
+| Held-out task | Sample | Result |
 |---|---:|---|
-| IMPC 单图上皮损伤分数 | {result["n_mice"]} 只鼠，{result["n_sections"]} 张图 | 平均绝对误差 **{result["single_section_mouse_macro_mae"]:.3f} / 3 分**，95% 小鼠聚类 bootstrap 区间 {interval(ci["single_section_mouse_macro_mae"], 3)} |
-| IMPC 四舍五入后的等级 | 同一测试集 | 准确率 **{result["exact_rounded_grade_accuracy_mouse_macro"]:.1%}**，加权 κ 为 {result["quadratic_weighted_kappa"]:.3f}，相差至少两级占 {result["distant_errors_mouse_macro"]:.1%} |
-| 同中心、实验日期与窝别均独立的上皮损伤复测 | {replication["scored_mice"]} 只鼠，{replication["scored_sections"]} 张图 | MAE **{replica["mae_0_3"]:.3f} / 3 分**，整数一致率 **{replica["rounded_accuracy"]:.1%}** |
-| 自动隐窝面积占比 | 2 只鼠，3 张人工标注图 | 按鼠等权的平均绝对误差 **{area["mouse_macro_mae_pp"]:.2f} 个百分点** |
-| Shan 队列单图相对损伤 | 5 只鼠，28 张图 | 相对每鼠上皮损伤参考值，平均绝对误差 {weak["single_section_mouse_macro_mae_z"]:.3f} z |
+| IMPC epithelial injury score per image | {result["n_mice"]} mice, {result["n_sections"]} images | Mean absolute error (MAE) **{result["single_section_mouse_macro_mae"]:.3f} on the 0–3 scale**, mouse-cluster bootstrap 95% interval {interval(ci["single_section_mouse_macro_mae"], 3)} |
+| Rounded IMPC grades | Same test set | **{result["exact_rounded_grade_accuracy_mouse_macro"]:.1%}** exact agreement, quadratic weighted κ {result["quadratic_weighted_kappa"]:.3f}, errors of at least two grades {result["distant_errors_mouse_macro"]:.1%} |
+| Same-center replication on separate dates and litters | {replication["scored_mice"]} mice, {replication["scored_sections"]} images | MAE **{replica["mae_0_3"]:.3f} on the 0–3 scale**, exact agreement **{replica["rounded_accuracy"]:.1%}** |
+| Automated crypt area fraction | 2 mice, 3 manually annotated images | MAE **{area["mouse_macro_mae_pp"]:.2f} percentage points**, weighting each mouse equally |
+| Relative injury from a single Shan section | 5 mice, 28 images | MAE {weak["single_section_mouse_macro_mae_z"]:.3f} z units against the mouse-level epithelial injury reference |
 
-![实际保留测试结果](performance.png)
+![Held-out epithelial injury and crypt-area results](performance.png)
 
-## 1. 原始评分上的上皮损伤模型
+## 1. Epithelial injury against the original scores
 
-来自 IMPC 3i/Sanger 的公开横切图与盲评记录按 specimen ID、experiment ID、文件编号和官方图像序号配对。目标是同张切片的上皮损伤、增生及杯状细胞缺失分项。取得原始小数评分后，在连续标度上拟合并计算主误差。展示等级按 0.5、1.5、2.5 四舍五入。野生型和突变鼠都接受了 DSS 处理。[原始研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC7338221/) · [IMPC 记录字段](https://web.mousephenotype.org/impress/pdf?procID=235)
+We matched public IMPC 3i/Sanger cross sections to blinded records using specimen ID, experiment ID, file number and official image sequence number. The target combines epithelial injury, hyperplasia and goblet cell loss in the corresponding section. Fitting and primary error estimates used the original fractional scores. Displayed grades round at 0.5, 1.5 and 2.5. Both wild-type and mutant mice received DSS. [Original study](https://pmc.ncbi.nlm.nih.gov/articles/PMC7338221/) · [IMPC scoring fields](https://web.mousephenotype.org/impress/pdf?procID=235)
 
-从 2,064 只有编号图片对的候选鼠中，按预定哈希排序锁定 750 只、1,500 张照片。初始训练/验证/测试分别为 450/140/160 只。根据源文件可用性、像素去重、来源评分及成像模式审核后，训练 **{val["train_mice"]} 只/{val["train_sections"]} 张**，验证 **{val["val_mice"]} 只/{val["val_sections"]} 张**，最后测试 **{result["n_mice"]} 只/{result["n_sections"]} 张**。仅使用两张都属于 3664×2748 横切摄影模式的小鼠。部分入选照片的组织接触图像边缘。详细纳排见[来源与分析方案](../IMPC_PROTOCOL.md)。
+Of 2,064 candidate mice with numbered image pairs, a prespecified hash order selected 750 mice and 1,500 photographs. Initial training, validation and test assignments were 450, 140 and 160 mice. After checking file availability, duplicate pixels, source scores and acquisition mode, the final sets contained **{val["train_mice"]} mice/{val["train_sections"]} images for training**, **{val["val_mice"]} mice/{val["val_sections"]} images for validation** and **{result["n_mice"]} mice/{result["n_sections"]} images for testing**. Both images from each included mouse used the 3664 × 2748 transverse photography mode. Tissue reached the frame edge in some included images. [Eligibility and analysis protocol](../IMPC_PROTOCOL.md)
 
-用验证鼠的单图平均绝对误差选模型。最终模型为 **{candidate_names[chosen["kind"]]}，{chosen["feature_set"]}**，用训练与验证鼠重新拟合，之后才打开测试评分。从所有开发鼠得到的恒定均值在测试集上的误差为 {base["single_section_mouse_macro_mae"]:.3f} 分，恒定中位数为 {med["single_section_mouse_macro_mae"]:.3f} 分。
+Single-image MAE on validation mice selected **{candidate_names[chosen["kind"]]} with {chosen["feature_set"]} features**. We refitted the model on training and validation mice before opening test scores. Constant predictions from the pooled development mean and median had test MAEs of {base["single_section_mouse_macro_mae"]:.3f} and {med["single_section_mouse_macro_mae"]:.3f} points, respectively.
 
-| 验证候选 | 图像特征 | 拟合参数 | 验证 MAE |
+| Validation candidate | Image features | Fitting parameter | Validation MAE |
 |---|---|---:|---:|
 {models}
 
-测试混淆矩阵以照片计数。行是真实分档，列是软件分档。各真实等级召回率为 {recalls}。恒定预测开发集最常见等级，在测试集的准确率为 {grade["modal_grade_baseline"]["exact_rounded_grade_accuracy_mouse_macro"]:.1%}。原始评分保留小数，因此 1.49 与 1.51 可以产生不同的整数分档。
+The test confusion matrix counts photographs. Rows show reference grades and columns show predicted grades. Reference-grade recall was {recalls}. Predicting the most frequent development grade for every image achieved {grade["modal_grade_baseline"]["exact_rounded_grade_accuracy_mouse_macro"]:.1%} test agreement. Original scores include fractions, so 1.49 and 1.51 fall into different rounded grades.
 
-| 记录等级 | 预测 0 | 预测 1 | 预测 2 | 预测 3 |
+| Reference grade | Predicted 0 | Predicted 1 | Predicted 2 | Predicted 3 |
 |---|---:|---:|---:|---:|
 {matrix}
 
-95% 区间以小鼠为单位重抽 5,000 次。单图准确率的 95% 区间为 {ci["exact_rounded_grade_accuracy_mouse_macro"][0]:.1%}–{ci["exact_rounded_grade_accuracy_mouse_macro"][1]:.1%}。IMPC 是同一实验室内的新鼠测试。测试中带标识的 {grade["metadata_overlap"]["heldout_distinct_litters_with_id"]} 个窝里，有 {grade["metadata_overlap"]["litter_ids_also_in_development"]} 个窝也出现在开发集。新实验室、制片方式或不同基因型均可能改变误差。[逐图预测](impc_test_sections.csv) · [完整指标](impc_test.json)
+We calculated 95% intervals from 5,000 bootstrap samples of mice. The 95% interval for single-image grade agreement was {ci["exact_rounded_grade_accuracy_mouse_macro"][0]:.1%}–{ci["exact_rounded_grade_accuracy_mouse_macro"][1]:.1%}. This IMPC test used new mice from the same laboratory. Of {grade["metadata_overlap"]["heldout_distinct_litters_with_id"]} test litters with recorded IDs, {grade["metadata_overlap"]["litter_ids_also_in_development"]} also appeared in development. Error may change with laboratory, tissue preparation or genotype. [Image-level predictions](impc_test_sections.csv) · [Full metrics](impc_test.json)
 
-## 2. 隐窝和黏膜的人工轮廓对照
+## 2. Crypt and mucosal segmentation against manual outlines
 
-Shan 的 14 张标注切片来自 7 只鼠。先用 3 只训练、2 只验证，剩下 2 只作本项目的测试。自动黏膜的测试 Dice 为 **{mu:.3f}**；在人工黏膜范围内计算，Shan 隐窝分割 Dice 为 **{crypt:.3f}**；从原图同时预测黏膜与隐窝，最终隐窝 Dice 为 **{end:.3f}**。从随机初始化训练的隐窝模型同口径测试 Dice 为 {macro(fresh, "dice"):.3f}。公开原始 Shan 网络可能已经见过这批来源图；新训练黏膜网络和独立隐窝网络在本次训练中没有见过这两只测试鼠。[原论文与数据描述](https://doi.org/10.1371/journal.pone.0252429)
+The Shan set comprised 14 annotated sections from seven mice. Three mice were assigned to training, two to validation and two to this project's test set. Test Dice was **{mu:.3f}** for automated mucosa, **{crypt:.3f}** for Shan crypt segmentation inside manually outlined mucosa and **{end:.3f}** for end-to-end crypt segmentation when both masks were predicted. The independently initialized crypt network achieved Dice {macro(fresh, "dice"):.3f} under the corresponding test. The published Shan network may have seen images from this source. The newly trained mucosa and crypt networks had no access to the two test mice during fitting. [Original paper and data description](https://doi.org/10.1371/journal.pone.0252429)
 
-| 切片 | 人工隐窝占黏膜 % | 自动 % | 误差（百分点） |
+| Section | Manual crypt area (% of mucosa) | Automated (%) | Error (percentage points) |
 |---|---:|---:|---:|
 {sections}
 
-上表的分母和分子都来自各自的人工或自动轮廓。三张切片都有可用结果。样本量不足以把上述误差解释为任意实验室的精度保证。{note} [逐图分割评估](segmentation_holdout.md) · [端到端面积数据](coverage_test.csv)
+Each fraction uses the crypt numerator and mucosal denominator from its own manual or automated masks. All three sections yielded measurements. This sample is too small to establish accuracy in other laboratories. {note} [Section-level segmentation evaluation](segmentation_holdout.md) · [End-to-end area measurements](coverage_test.csv)
 
-## 3. 两种评分体系与跨实验室检验
+## 3. Two scoring systems and a cross-laboratory test
 
-Shan 研究公开了 119 张横切图和 21 只鼠的可关联资料。Fig. 9b 给出每鼠平均的上皮变化 z 分数。用 12/4/5 只鼠（65/26/28 张图）分别训练、验证和测试。整个测试集中仅有四只较低、一只较高，没有中间档。单图按鼠等权的分档准确率为 {weak["single_section_mouse_macro_band_accuracy"]:.0%}；在这五只鼠上总报“较低”也会得到 80%。连续分数的测试误差由恒定开发均值的 {sg["development_mean_baseline"]["single_section_mouse_macro_mae_z"]:.3f} z 降至 {weak["single_section_mouse_macro_mae_z"]:.3f} z。以仅五只动物得到的等级准确率不宜用来判断中间档。每鼠先平均模型预测后，误差为 {weak["mae_z"]:.3f} z。[原始热图](https://doi.org/10.1371/journal.pone.0252429.g009) · [数字化敏感性](grade_test_uncertainty.json)
+The Shan study released 119 transverse images linked to 21 mice. Figure 9b gives a mean epithelial-change z score for each mouse. Training, validation and test sets comprised 12/4/5 mice (65/26/28 images). The test set contained four lower-band mice and one higher-band mouse, with no intermediate cases. Mouse-weighted single-image band accuracy was {weak["single_section_mouse_macro_band_accuracy"]:.0%}. Assigning every test mouse to the lower band would give 80%. Continuous-score test MAE fell from {sg["development_mean_baseline"]["single_section_mouse_macro_mae_z"]:.3f} z units for the development-mean baseline to {weak["single_section_mouse_macro_mae_z"]:.3f}. These five animals give no estimate of intermediate-band accuracy. Averaging section predictions within each mouse yielded MAE {weak["mae_z"]:.3f} z units. [Original heatmap](https://doi.org/10.1371/journal.pone.0252429.g009) · [Sensitivity to digitization](grade_test_uncertainty.json)
 
-固定 IMPC 模型对上述五只 Shan 测试鼠的所有 28 张图做预测，再按鼠取均值。与 Shan 独立评分体系的秩相关为 **ρ = {external_rank}**，精确置换 p = {external_p}。这是跨实验室、跨量表的排序检验，不能给出同分值的外部准确率。[逐鼠结果](transport_shan_mice.csv)
+The frozen IMPC model predicted all 28 images from the five Shan test mice. After averaging within mice, its rank correlation with the independent Shan reference was **ρ = {external_rank}**, with exact permutation p = {external_p}. This tests cross-laboratory ranking across different scales. Absolute error on a common scale cannot be estimated from these data. [Mouse-level results](transport_shan_mice.csv)
 
-仅用每鼠首张图的隐窝占比拟合 Shan 相对损伤，保留集 MAE 为 {area_model["mae_z"]:.3f} z，隐窝占比与参考损伤的 Spearman ρ 为 {area_model["fraction_vs_injury_spearman"]:.3f}。这项探索性对照只有五只鼠且没有中间档。[首环结果](area_first_test_mice.csv)
+Fitting Shan relative injury using only the crypt fraction in each mouse's first image gave held-out MAE {area_model["mae_z"]:.3f} z units. The Spearman correlation between area fraction and reference injury was {area_model["fraction_vs_injury_spearman"]:.3f}. This exploratory comparison included five mice and no intermediate-band animal. [First-ring results](area_first_test_mice.csv)
 
-## 在自己的 DSS 实验中使用
+## Use in a DSS experiment
 
-每图保留叠图和质量提示。先确认隐窝与黏膜轮廓是否符合组织结构，尤其是广泛糜烂、溃疡、取材不完整或拍照偏色的图片。可将每只鼠的隐窝占比作为一个结构性终点，将连续 IMPC 上皮分数作为另一个读数。评分训练目标不包含独立的溃疡面积或整体炎症总分。在每组 3 只鼠时，按鼠展示散点和组间差值，同鼠多图在鼠内汇总。课堂项目或探索性比较可直接使用本工具；正式研究使用时需在自己的取材与扫描条件下验证。[统计脚本](../colon_he/statistics.py) · [ARRIVE 指南](https://doi.org/10.1371/journal.pbio.3000411) · [CLAIM 2024](https://doi.org/10.1148/ryai.240300)
+Keep each image's overlay and quality flags. Check crypt and mucosal outlines against the tissue, especially with extensive erosion or ulceration, incomplete sampling, or a strong color cast. Crypt area fraction per mouse can serve as a structural endpoint alongside the continuous IMPC epithelial subscore. The scoring target excludes separate ulcer area and a total inflammation score. With three mice per group, show individual animals and the group difference after aggregating repeated sections within mice. The software supports classroom and exploratory analyses. A formal study requires validation under its own sampling and imaging conditions. [Statistics module](../colon_he/statistics.py) · [ARRIVE guidelines](https://doi.org/10.1371/journal.pbio.3000411) · [CLAIM 2024](https://doi.org/10.1148/ryai.240300)
 """
     (root / "RESULTS.md").write_text(text, encoding="utf-8")
 
@@ -153,41 +153,41 @@ def supplements(root):
     if (root / "impc_replication/results.json").exists():
         independent = json_file(root / "impc_replication/results.json")
         model = independent["frozen_model"]
-        sections.append(f"""### 同一中心、完全独立的日期与窝别
+        sections.append(f"""### Same-center replication on separate dates and litters
 
-先锁定额外 {independent["selected_mice"]} 只小鼠，在读取任何新增参考评分前保存所有预测。这些动物的 {independent["scored_distinct_dates"]} 个记录实验日期和 {independent["scored_distinct_litters"]} 个窝别与原先的 750 只小鼠均无重叠。{independent["scored_sections"]} 张照片均通过质控。上皮损伤 MAE **{model["mae_0_3"]:.3f} / 3**（95% 区间 {interval(model["mae_mouse_bootstrap_95"], 3)}），整数分级一致率 **{model["rounded_accuracy"]:.1%}**。真实最高档的 25 张图中，11 张被低估。每只鼠等权，区间未对同窝或同日的残余相关性作调整。[复测报告](impc_replication/README.md)""")
+We locked a further {independent["selected_mice"]} mice and saved all predictions before opening any new reference scores. Their {independent["scored_distinct_dates"]} recorded experimental dates and {independent["scored_distinct_litters"]} litters had no overlap with the original 750 mice. All {independent["scored_sections"]} photographs passed the study's image checks. Epithelial-injury MAE was **{model["mae_0_3"]:.3f} on the 0–3 scale** (95% interval {interval(model["mae_mouse_bootstrap_95"], 3)}), with **{model["rounded_accuracy"]:.1%}** rounded-grade agreement. The model underestimated 11 of 25 images in the highest reference grade. Each mouse received equal weight. The interval does not adjust for residual correlation within litters or dates. [Replication report](impc_replication/README.md)""")
     if (root / "impc_expansion/results.json").exists():
         outcomes = json_file(root / "impc_expansion/results.json")
         freeze = json_file(root / "impc_expansion/model_lock.json")
         test = outcomes["added_test"]
         change = test["paired_change_mae_expanded_minus_frozen"]
         low, high = change["bootstrap_95"]
-        sections.append(f"""### 新窝别的扩充训练与第三个保留测试集
+        sections.append(f"""### Expanded training in new litters and a third held-out test
 
-预先从同一来源锁定 192 只小鼠及其 384 张照片，每只来自不同的新窝别。扩充模型沿用原模型的图像编码器和回归参数，加入 **{freeze["n_added_train_mice"]} 只带评分的新训练鼠**，共 {freeze["total_fit_mice"]} 只用于拟合。在读取新验证和测试评分前锁定两套模型的预测。在 {test["expanded"]["n_mice"]} 只全新测试鼠上，原模型与扩充模型的 MAE 分别为 **{test["frozen"]["single_section_mouse_macro_mae"]:.3f}** 和 **{test["expanded"]["single_section_mouse_macro_mae"]:.3f}** 分。扩充减原模型的配对差为 {change["estimate"]:+.3f} 分（95% 区间 {low:+.3f} 至 {high:+.3f}）。追加研究采用同一中心的照片，部分实验日期可能重叠。发布版沿用原先通过验证选择的模型。[新队列、验证与测试](impc_expansion/README.md)""")
+We locked 192 mice and 384 photographs from the same source, each mouse from a distinct new litter. The expanded model kept the original image encoder and regression settings, adding **{freeze["n_added_train_mice"]} newly scored training mice** for a total of {freeze["total_fit_mice"]} mice. Predictions from both models were locked before opening new validation and test scores. Among {test["expanded"]["n_mice"]} new test mice, MAE was **{test["frozen"]["single_section_mouse_macro_mae"]:.3f}** for the original model and **{test["expanded"]["single_section_mouse_macro_mae"]:.3f}** for the expanded model. The paired difference (expanded minus original) was {change["estimate"]:+.3f} points (95% interval {low:+.3f} to {high:+.3f}). Images came from the same center and some experimental dates may overlap. The release retains the original model selected on validation data. [New cohort, validation and test results](impc_expansion/README.md)""")
     additional_coverage = []
     for name, label in (
-        ("impc_replication_coverage", "新日期与窝别复测"),
-        ("impc_expansion_coverage", "扩充研究的测试鼠"),
+        ("impc_replication_coverage", "Replication on new dates and litters"),
+        ("impc_expansion_coverage", "Expansion test mice"),
     ):
         path = root / name / "summary.json"
         if path.exists():
             record = json_file(path)
             sub = record["grade_released_only"]
             additional_coverage.append(
-                f"| {label} | {record['n_grades_released']}/{record['n_photos']} | {sub['single_section_mouse_macro_mae']:.3f} | {sub['exact_rounded_grade_accuracy_mouse_macro']:.1%} | [逐图核对]({name}/README.md) |"
+                f"| {label} | {record['n_grades_released']}/{record['n_photos']} | {sub['single_section_mouse_macro_mae']:.3f} | {sub['exact_rounded_grade_accuracy_mouse_macro']:.1%} | [Image-level audit]({name}/README.md) |"
             )
     if additional_coverage:
         sections.append(
-            "### 两批新增小鼠在网页中的实际给分率\n\n用默认模型重新执行图像、颜色和物理视野的质控，在能显示分数的切片中按鼠等权统计。\n\n| 队列 | 可给分 / 总图 | 已给分 MAE | 已给分整数一致率 | 记录 |\n|---|---:|---:|---:|---|\n"
+            "### Web app grading coverage in the two additional cohorts\n\nThe default model reapplied image, color and physical field-of-view checks. Each mouse received equal weight among sections with a displayed score.\n\n| Cohort | Graded / total images | MAE among graded images | Rounded agreement among graded images | Record |\n|---|---:|---:|---:|---|\n"
             + "\n".join(additional_coverage)
         )
     if (root / "impc_public_coverage/summary.json").exists():
         available = json_file(root / "impc_public_coverage/summary.json")
         subset = available["grade_released_only"]
-        sections.append(f"""### 软件给出分级的比例
+        sections.append(f"""### How often the software returns a grade
 
-在原始 308 张测试照片中，按输入质量规则有 **{available["n_grades_released"]}/{available["n_photos"]} 张（{available["release_fraction"]:.1%}）** 显示 IMPC 评分。其余 29 张因强偏色与玻片背景不足进入复核。实际有分数的子集按鼠等权的 MAE 为 {subset["single_section_mouse_macro_mae"]:.3f}，一致率为 {subset["exact_rounded_grade_accuracy_mouse_macro"]:.1%}。该子集中真实 2 级的照片保留比例最低（38/50）。[各等级覆盖率](impc_public_coverage/README.md)""")
+Of the original 308 test photographs, **{available["n_grades_released"]}/{available["n_photos"]} ({available["release_fraction"]:.1%})** received an IMPC score after input quality checks. The other 29 required review because of a strong color cast and insufficient glass background. In the graded subset, mouse-weighted MAE was {subset["single_section_mouse_macro_mae"]:.3f} and agreement was {subset["exact_rounded_grade_accuracy_mouse_macro"]:.1%}. Reference grade 2 had the lowest retention (38/50). [Coverage by grade](impc_public_coverage/README.md)""")
     if (root / "impc_dev_relatedness.json").exists() and (
         root / "impc_acquisition_controls/results.json"
     ).exists():
@@ -196,23 +196,23 @@ def supplements(root):
         controls = json_file(root / "impc_acquisition_controls/results.json")[
             "outcomes"
         ]
-        sections.append(f"""### 开发集中的采集因素
+        sections.append(f"""### Acquisition effects within the development set
 
-固定模型结构后，仅在原 441 只训练鼠上按窝分 5 折，汇总 MAE 为 {robustness["litter_crossvalidation_pooled"]["single_section_mouse_macro_mae"]:.3f}。将最后 10 个实验日期的 {date["eval_mice"]} 只单独留出时，MAE 为 {date["mae"]:.3f}。另只用图像最亮部分的颜色和离散度预测原来的 139 只验证鼠，MAE 为 {controls["bright_field_color"]["single_section_mouse_macro_mae"]:.3f}；只用实验日期及切片序号为 {controls["recorded_date_section"]["single_section_mouse_macro_mae"]:.3f}。同一验证集完整图像模型的 MAE 为 0.301。最亮像素可能包括浅染组织，此对照未涵盖全部采集偏差。[按窝和日期](impc_dev_relatedness.json) · [采集因素对照](impc_acquisition_controls/results.json)""")
+With the architecture fixed, five-fold cross-validation by litter in the original 441 training mice yielded a pooled MAE of {robustness["litter_crossvalidation_pooled"]["single_section_mouse_macro_mae"]:.3f}. Holding out {date["eval_mice"]} mice from the last 10 experimental dates gave MAE {date["mae"]:.3f}. On the original 139 validation mice, a model using only color and dispersion in the brightest part of the image had MAE {controls["bright_field_color"]["single_section_mouse_macro_mae"]:.3f}. A model using only date and section number had MAE {controls["recorded_date_section"]["single_section_mouse_macro_mae"]:.3f}. The full-image model had MAE 0.301 on those same animals. Bright pixels may include pale tissue, and these controls capture only some acquisition effects. [Litter and date analyses](impc_dev_relatedness.json) · [Acquisition controls](impc_acquisition_controls/results.json)""")
     if (root / "impc_area_association.json").exists():
         ext = json_file(root / "impc_area_association.json")
-        sections.append(f"""### 换来源后隐窝面积的表现
+        sections.append(f"""### Crypt area in a different image source
 
-从 IMPC 测试鼠中事先选择 {ext["selected_mice"]} 只，每只一张 section 1。原色流程在 {ext["raw"]["zero_gland_with_mucosa"]}/{ext["selected_mice"]} 张预测到了黏膜但没有检出隐窝。原色隐窝面积占比与单张人工上皮分的秩相关为 {ext["raw"]["spearman_rho"]:.3f}，相机校正流程在 {ext["camera_policy"]["paired_mice"]} 只中为 {ext["camera_policy"]["spearman_rho"]:.3f}。来源没有逐隐窝的人工掩膜。这个实验表明跨来源面积输出不足以估计个体损伤。检查这些结果后，软件加入黏膜侵入玻片和空隐窝掩膜复核，原始零值仍保存在审计字段。真实重度损伤也可能触发复核，因此必须报告缺失数。[面积复测](area_results.md) · [零检出规则](../DETECTION_LIMIT.md) · [独立人工轮廓来源核查](crypt_external_sources.md)""")
+We prespecified one image (section 1) for each of {ext["selected_mice"]} IMPC test mice. On native-color images, the model detected mucosa but no crypts in {ext["raw"]["zero_gland_with_mucosa"]}/{ext["selected_mice"]} sections. Spearman correlation between crypt area fraction and the section's manual epithelial score was {ext["raw"]["spearman_rho"]:.3f} with native colors and {ext["camera_policy"]["spearman_rho"]:.3f} with camera correction among {ext["camera_policy"]["paired_mice"]} mice. This source has no manual crypt masks. These area estimates are insufficient to infer individual injury across sources. After reviewing this study, we added checks for mucosal predictions on glass and empty crypt masks, retaining the raw zero values for audit. Severe injury can also trigger review, so report missing results. [Area replication](area_results.md) · [Zero-detection rule](../DETECTION_LIMIT.md) · [Review of independent manual references](crypt_external_sources.md)""")
     if (root / "crypt_replication/results.json").exists():
         comparison = json_file(root / "crypt_replication/results.json")
         source = comparison["arms"]["shan_camera"]
         candidate = comparison["arms"]["independent_whitepoint"]
         association = candidate["released_fraction"]
         lower, upper = association["bootstrap_95_percentile"]
-        sections.append(f"""### 独立隐窝网络在新相机图片上的验证
+        sections.append(f"""### Independently trained crypt network on new camera photographs
 
-从同中心新日期、新窝别的 37 只 IMPC 鼠中，事先选定 {comparison["selected_mice"]} 只的第一张切片。对同一张有比例尺的原图运行两套冻结的分割流程，再关联该切片的原始上皮评分。常规 Shan 流程有 {source["raw_zero_count"]} 张未检出，可报告隐窝占比 **{source["released_fraction"]["coverage"]}/{comparison["selected_mice"]}**；独立训练的小型隐窝网络加玻片白点校正，可报告 **{association["coverage"]}/{comparison["selected_mice"]}**。新方法面积占比与原始损伤分的 Spearman ρ 为 **{association["spearman_rho"]:.3f}**（按鼠 bootstrap 95% 区间 {lower:.3f} 至 {upper:.3f}）。该来源没有人工隐窝掩膜，同窝相关性也未纳入区间。这一结果支持进一步检验跨相机识别，单张的隐窝面积准确性仍未知。实验用单图命令独立于网页默认模型。[逐鼠结果和实验用法](crypt_replication/README.md)""")
+Of 37 IMPC mice from new dates and litters at the same center, we prespecified the first section from {comparison["selected_mice"]} mice. We applied two frozen workflows to the same scale-bar images before linking the original epithelial scores. The standard Shan workflow detected no crypts on {source["raw_zero_count"]} images and reported an area fraction for **{source["released_fraction"]["coverage"]}/{comparison["selected_mice"]}**. The independent crypt network with glass white-point correction reported a fraction for **{association["coverage"]}/{comparison["selected_mice"]}**. Spearman correlation between its fraction and injury was **{association["spearman_rho"]:.3f}** (mouse-bootstrap 95% interval {lower:.3f} to {upper:.3f}). This source has no manual crypt masks and the interval does not account for shared litters. The findings warrant further cross-camera testing. Absolute crypt area accuracy per section remains unknown. The experimental command runs separately from the web default. [Mouse-level results and experimental use](crypt_replication/README.md)""")
     if (root / "crypt_polygons/by_partition.csv").exists():
         q = next(
             r
@@ -229,57 +229,57 @@ def supplements(root):
             for r in classes
             if r["original_attribute"] == "normal"
         )
-        sections.append(f"""### 逐个检查人工勾画的隐窝
+        sections.append(f"""### Coverage of individual manually outlined crypts
 
-在 Shan 两只项目测试鼠的 {q["eligible_polygons"]} 个有效人工隐窝轮廓中，默认端到端掩膜有 **{q["entirely_missed"]} 个完全无重叠**，有 **{q["at_least_half_covered"]} 个覆盖了至少一半人工面积**。其中 **{normal} 个原标记为正常**，另两个标记为轻度增生，没有标记为萎缩的隐窝。单个预测连通区可能覆盖相邻多个隐窝。这里的数量反映人工隐窝的像素覆盖程度。Shan 原网络存在同源训练重叠的可能。[按鼠](crypt_polygons/by_mouse.csv) · [按人工原始标签](crypt_polygons/by_original_attribute.csv)""")
+Of {q["eligible_polygons"]} eligible manual crypt outlines in the two Shan test mice, the default end-to-end mask **missed {q["entirely_missed"]} entirely** and **covered at least half of {q["at_least_half_covered"]}**. The original labels classified **{normal} as normal** and two as mildly hyperplastic. None were atrophic. One connected prediction can span adjacent crypts. These counts describe pixel coverage per manual outline. The published Shan model may have seen images from this source during training. [By mouse](crypt_polygons/by_mouse.csv) · [By original annotation](crypt_polygons/by_original_attribute.csv)""")
     if (root / "experimental_mask_agreement/results.json").exists():
         checked = json_file(root / "experimental_mask_agreement/results.json")
         control, stress = checked["native"], checked["dim_green"]
-        sections.append(f"""### 研究版单图入口与人工轮廓的实际重叠
+        sections.append(f"""### Experimental workflow against manual outlines
 
-将 Shan 两只原保留鼠的三张图经研究版单图入口完整分析。原色端到端隐窝 Dice 为 **{control["end_to_end_crypt_dice"]:.3f}**，隐窝面积占比平均绝对误差为 **{control["absolute_error_pp"]:.2f} 个百分点**。在同一像素上模拟偏暗、偏绿的照明后，两项为 {stress["end_to_end_crypt_dice"]:.3f} 和 {stress["absolute_error_pp"]:.2f} 个百分点。该补充检查以已有切片为单位，3 张图的隐窝几乎都标为正常。[逐图参考与研究版结果](experimental_mask_agreement/README.md)""")
+We ran the complete experimental workflow on three annotated images from the two original Shan holdout mice. Native-color end-to-end crypt Dice was **{control["end_to_end_crypt_dice"]:.3f}** and crypt area fraction MAE was **{control["absolute_error_pp"]:.2f} percentage points**. Simulating dim, green illumination on the same pixels gave {stress["end_to_end_crypt_dice"]:.3f} and {stress["absolute_error_pp"]:.2f} percentage points, respectively. This supplementary check reused the existing sections. Almost all annotated crypts in these images were labeled normal. [Section-level references and results](experimental_mask_agreement/README.md)""")
     if (root / "self_training/summary.json").exists():
         training = json_file(root / "self_training/summary.json")["mouse_macro"]
         plain, teacher = training["manual_only"], training["teacher_assisted"]
-        sections.append(f"""### 半监督训练对漏检的影响
+        sections.append(f"""### Missed crypts after semi-supervised training
 
-两个随机初始化的网络使用同样的 7 张人工训练图、随机种子及 480 次更新，其中一组增加另外 8 只训练鼠原本没有人工轮廓的图，以公开 Shan 模型的高置信预测提供伪标签。在 2 只开发验证鼠、4 张有人工参考的图中，Dice 从 {plain["dice"]:.3f} 升至 {teacher["dice"]:.3f}，像素召回率从 {plain["sensitivity"]:.1%} 升至 {teacher["sensitivity"]:.1%}。739 个手勾隐窝中，完全没有覆盖的数目由 1 个增至 4 个。长训练的纯人工模型在相同验证集的 Dice 为 {training["historical_supervised_1800"]["dice"]:.3f}。最终发布保留验证选择的 Shan 隐窝模型，半监督权重供研究对照。[配对实验](self_training/README.md)""")
+Two networks trained from random initialization used the same seven manually annotated training images, random seed and 480 updates. One also used images without manual outlines from eight other training mice, with high-confidence predictions from the public Shan model as pseudo-labels. On four annotated validation images from two mice, Dice increased from {plain["dice"]:.3f} to {teacher["dice"]:.3f} and pixel recall increased from {plain["sensitivity"]:.1%} to {teacher["sensitivity"]:.1%}. Among 739 manual crypts, complete misses rose from one to four. A longer-trained model using only manual labels achieved Dice {training["historical_supervised_1800"]["dice"]:.3f} on the same validation set. The release retains the Shan crypt model selected during validation. The semi-supervised weights are available for research comparison. [Paired experiment](self_training/README.md)""")
     if (root / "atrophy_challenge/summary.json").exists():
         study = json_file(root / "atrophy_challenge/summary.json")
         damaged = study["groups"]["heldout_mouse_unet"]["all_atropic_pooled"]
-        sections.append(f"""### 对受损小鼠的萎缩隐窝做留鼠验证
+        sections.append(f"""### Leave-one-mouse-out evaluation of atrophic crypts
 
-使用另外两只有萎缩标签的小鼠，每次用其余开发鼠从零训练一个隐窝网络，将目标鼠的全部切片留到评估。{study["sections"]} 张切片内有 {damaged["eligible"]} 个专家手勾的萎缩隐窝。在人工指定的黏膜内，模型覆盖 **{damaged["at_least_half"]}/{damaged["eligible"]}（{damaged["fraction_at_least_half"]:.1%}）** 个隐窝至少一半的面积，**{damaged["zero_overlap"]} 个完全漏检**，这些完全漏检都来自同一只鼠。已经毁损到无法辨认的隐窝没有可勾画的参考轮廓。公开 Shan 模型在作者训练目录中见过这五张图，因此其表现不能用于推断受损新鼠的泛化能力。[逐鼠及萎缩等级](atrophy_challenge/README.md)""")
+For two additional mice with atrophy labels, we trained each crypt model from scratch on the remaining development mice and reserved all sections from the target mouse for evaluation. Across {study["sections"]} sections, experts had outlined {damaged["eligible"]} atrophic crypts. Within manually outlined mucosa, the model covered at least half the area in **{damaged["at_least_half"]}/{damaged["eligible"]} ({damaged["fraction_at_least_half"]:.1%})** and **missed {damaged["zero_overlap"]} entirely**. All complete misses came from one mouse. Crypts destroyed beyond recognition have no traceable reference outline. The published Shan model's training directory contained these five images, limiting what its results can establish about new injured mice. [Results by mouse and severity of atrophy](atrophy_challenge/README.md)""")
     if (root / "dim_illumination/summary.json").exists():
         dim = json_file(root / "dim_illumination/summary.json")
         values = {(a["condition"], a["arm"]): a for a in dim}
         rows = [
-            "| 模拟照明 | 原流程黏膜 Dice | 探索校正黏膜 Dice | 原流程隐窝 Dice | 探索校正隐窝 Dice |",
+            "| Simulated illumination | Default mucosa Dice | Experimental correction, mucosa Dice | Default crypt Dice | Experimental correction, crypt Dice |",
             "|---|---:|---:|---:|---:|",
         ]
         for key, label in (
-            ("dim_neutral", "均匀偏暗"),
-            ("dim_green", "偏暗、偏绿"),
-            ("green_vignette", "带渐晕的偏绿背景"),
+            ("dim_neutral", "Uniform dimming"),
+            ("dim_green", "Dim with a green cast"),
+            ("green_vignette", "Green background with vignetting"),
         ):
             a, b = values[key, "release"], values[key, "alternate"]
             rows.append(
                 f"| {label} | {a['mucosa_dice']:.3f} | {b['mucosa_dice']:.3f} | {a['gland_dice_manual_mucosa']:.3f} | {b['gland_dice_manual_mucosa']:.3f} |"
             )
         sections.append(
-            "### 偏暗照明的配对扰动试验\n\n四张 Shan 开发图使用相同人工轮廓，比较三种模拟照明。额外白平衡仅在玻片颜色可估计时应用。隐窝 Dice 限定在人工黏膜内，均先按鼠汇总。以下结果描述模拟条件。\n\n"
+            "### Paired perturbation of illumination\n\nFour Shan development images shared the same manual outlines across three simulated conditions. Additional white balancing required an estimable glass color. Crypt Dice was measured inside manual mucosa and summarized within mouse first. These results describe simulated illumination.\n\n"
             + "\n".join(rows)
-            + "\n\n[事先定义的条件](../ILLUMINATION_PROTOCOL.md) · [逐图结果](dim_illumination/sections.csv)"
+            + "\n\n[Prespecified conditions](../ILLUMINATION_PROTOCOL.md) · [Section-level results](dim_illumination/sections.csv)"
         )
-    sections.append("""### 每组 3 只的真实数据统计示例
+    sections.append("""### Statistics example with three mice per group
 
-对公开 Shan 开发样本预先按编号各选 3 只 DSS 和 3 只 naïve 鼠，每鼠取一张。隐窝占比分别为 20.64% 和 42.67%，naïve 减 DSS 的均值差为 +22.02 个百分点，双侧精确置换 p = 0.20。两组都是 3 只时仅有 20 种分配，最小双侧 p 为 0.10。这是面向队友的工作流程示例，数值来自公开动物。[逐鼠表](statistics_3v3_mice.csv) · [统计输出](statistics_3v3_comparison.json)""")
+From the public Shan development set, we prespecified three DSS and three naïve mice by ID and one section per mouse. Mean crypt area fractions were 20.64% and 42.67%, respectively. The naïve-minus-DSS difference was +22.02 percentage points (two-sided exact permutation p = 0.20). With three mice per group there are 20 assignments and the smallest possible two-sided p is 0.10. These values describe the selected public animals and demonstrate the workflow. [Mouse-level table](statistics_3v3_mice.csv) · [Statistical results](statistics_3v3_comparison.json)""")
     original = report.read_text(encoding="utf-8")
     final = original.replace(
-        "## 在自己的 DSS 实验中使用",
-        "## 4. 独立复测与补充检查\n\n"
+        "## Use in a DSS experiment",
+        "## 4. Replication and supplementary checks\n\n"
         + "\n\n".join(sections)
-        + "\n\n## 在自己的 DSS 实验中使用",
+        + "\n\n## Use in a DSS experiment",
     )
     report.write_text(final, encoding="utf-8")
 

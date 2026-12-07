@@ -1,43 +1,43 @@
-# 独立 IMPC 复制样本的隐窝面积测量
+# Crypt area measurements in an independent IMPC replication sample
 
-在新获取的 37 只 IMPC 小鼠中，先按 `specimen_id` 字典序锁定前 20 只，每鼠只取 section 1。20 只均验证了原始照片中的 200 µm 尺标。它们与此前 IMPC 队列没有重复鼠号，也没有逐像素完全相同的图片。20 只来自 16 个窝。 [样本清单](sampling.csv) · [测量前方案](protocol.json)
+From 37 newly acquired IMPC mice, we prespecified the first 20 in lexicographic order by `specimen_id` and used section 1 from each animal. We verified the 200 µm scale bar in all 20 original photos. These mice came from 16 litters. Neither a mouse identifier nor a pixel-identical image overlapped with the earlier IMPC cohort. [Sample manifest](sampling.csv) · [Prespecified measurement protocol](protocol.json)
 
-两种方法对同一张校准至 0.5 µm/像素的完整照片测量，均沿用之前训练好的黏膜模型。第一种使用 Shan 作者腺体 U-Net 及已冻结的相机校色策略。第二种使用仅在 Shan 源数据训练的独立隐窝网络。第二种的固定白点校正要求至少 5% 网格像素支持稳定玻片颜色，且估计白点的每个 RGB 通道均至少为 100/255。达到条件时按通道乘以 255/白点值。全部分割均在关联上皮分数前计算。 [模型与代码校验值](model_sources.json)
+Both pipelines measured the same full photographs at 0.5 µm/pixel and used the previously trained mucosa model. The first used the Shan authors’ gland U-Net with the frozen camera color policy. The second used an independent crypt network trained solely on the Shan source data. Its fixed white-point correction requires at least 5% of grid pixels to support a stable glass color and an estimated white point of at least 100/255 in every RGB channel. When those criteria hold, each channel is multiplied by 255 divided by its white-point value. All segmentations were computed before linkage to the epithelial scores. [Model and code checksums](model_sources.json)
 
-**自动比例**是预测隐窝面积除以预测黏膜面积，可作为审计读数。**可报告比例**还要求尺标、组织、视野、颜色、黏膜范围均通过质控，且在非空黏膜内至少检出 1 个隐窝像素。未检出隐窝的自动结果保留为 0，可报告结果留空并给出原因。未达到独立网络白点条件时，原图上的网络读数仅供审阅。保留每个入选样本，不以其他小鼠补替。不把面积百分数换算成官方 0–3 上皮分数。
+The **raw area fraction** is predicted crypt area divided by predicted mucosa area. The **reportable fraction** also requires the image to pass checks on scale, tissue, field of view, color and mucosal extent, with at least one crypt pixel in a nonempty mucosa mask. A zero detection remains zero in the audit output. The reportable result is left empty with a reason for review. If the independent network’s white-point criteria are unmet, its original-image estimate is provided for review only. All selected mice were retained without substitutions. The area percentage was not converted to the official 0–3 epithelial score.
 
-## 结果
+## Results
 
-在同一批 20 张照片上，独立网络给出的隐窝面积占比越低，官方上皮损伤评分通常越高。Shan 网络几乎未检出隐窝，无法在此批照片上提供足够的定量结果。40 组图像预测在 06:46:20 UTC 锁定后才关联官方分数。所有鼠都有对应评分，取值涵盖 0 至 3。 [锁定记录](predictions_locked.json) · [逐鼠分子、分母、耗时和复核原因](scored_sections.csv)
+Across the 20 photos, smaller crypt area fractions from the independent network generally accompanied higher official epithelial injury scores. The Shan network detected crypts in only one photo, which limited quantitative comparison. All 40 image-by-method predictions were locked at 06:46:20 UTC before linkage to official scores. Every mouse had a score, and the scores spanned 0 to 3. [Prediction lock](predictions_locked.json) · [Numerators, denominators, timing and review reasons by mouse](scored_sections.csv)
 
-| 方法及口径 | 有可用比例的鼠 | 自动检出为零的鼠 | Spearman ρ | 按鼠重抽样的 95% 区间 |
+| Method and quality checks | Mice with an available fraction | Mice with zero detected crypt pixels | Spearman ρ | 95% mouse bootstrap interval |
 |---|---:|---:|---:|---:|
-| Shan ＋发布版校色，审阅前 | 20/20 | 19/20 | −0.041 | −0.270 至 +0.164 |
-| Shan ＋发布版校色，通过质控后 | 1/20 | 19 只已转复核 | 不可估计 | 不可估计 |
-| 独立网络＋固定白点，审阅前及通过质控后 | 20/20 | 0/20 | −0.498 | −0.836 至 −0.030 |
+| Shan with released color policy, before review | 20/20 | 19/20 | −0.041 | −0.270 to +0.164 |
+| Shan with released color policy, after quality checks | 1/20 | 19 referred for review | Not estimable | Not estimable |
+| Independent network with fixed white point, before and after quality checks | 20/20 | 0/20 | −0.498 | −0.836 to −0.030 |
 
-Shan 相机策略校正了 12 张，另有 8 张保留原色。即使是该方法唯一通过质控的图片，也只在 10,558,061 个预测黏膜像素中检出 47 个隐窝像素，比例为 0.00045%。在其他 19 张中，零检出覆盖了从 0 至 3 的真实上皮分数。独立网络的 20 张均满足固定白点条件，所得面积比例范围为 **0.061%–7.563%，中位数 1.444%**。两种方法共同通过质控的图片只有 1 张，因此没有足够样本在共同通过者中比较两种方法。 [统计输出](results.json)
+The Shan camera policy corrected 12 photos and retained the original colors in eight. Even for its one photo that passed quality checks, the pipeline detected only 47 crypt pixels among 10,558,061 predicted mucosal pixels (0.00045%). Reference scores for the other 19 zero-detection photos spanned 0 to 3. All 20 images met the independent network’s white-point criteria. Its area fractions ranged from **0.061% to 7.563%, with a median of 1.444%**. Only one photo passed quality checks for both methods, leaving too few for a comparison restricted to jointly reportable results. [Statistical output](results.json)
 
-**解释范围。** 这是一组小规模外部照片上的秩关联。该批图像没有人工描绘的隐窝或黏膜轮廓，因而不能从相关系数推出分割准确率，也不能把面积换算成单只动物的病理分数。区间使用 10,000 次按鼠有放回抽样，未校正同窝相关。Shan 审阅前有 3,551 次因重抽后读数恒定而无法定义相关，独立网络的 10,000 次均可计算。此前 16 只鼠的结果促成零隐窝复核规则，本次 20 只是独立于那批图像的检验。 [此前 16 鼠记录](../area_results.md)
+**Interpretation.** This rank association comes from a small external image sample. The photos lack manual crypt and mucosa outlines, so the correlation cannot establish segmentation accuracy or convert an area fraction into an individual animal’s pathology score. Intervals used 10,000 mouse-level bootstrap samples without adjustment for shared litter. In the Shan analysis before review, 3,551 resamples had a constant value and an undefined correlation. All 10,000 correlations were defined for the independent network. The earlier 16-mouse cohort informed the zero-detection review rule. These 20 mice provide a separate test. [Earlier 16-mouse results](../area_results.md)
 
-在本机 Intel Core i7-11700K 上，两条分割流程合计测量约 **19.8 分钟，每只 59.3 秒**。Shan 分割分支平均约 50.9 秒/只，独立网络分支约 8.1 秒/只，另有读取与共同质控开销。每张图与每个分支的计时记录在逐鼠文件中。
+On an Intel Core i7-11700K, both pipelines together took approximately **19.8 minutes, or 59.3 seconds per mouse**. The Shan segmentation branch averaged 50.9 seconds per mouse and the independent network 8.1 seconds, with additional time for image loading and shared quality checks. The per-mouse file records timing for each image and each branch.
 
-## 用自己的图像复算
+## Run the analysis on your own images
 
-Windows 用户可双击仓库根目录的 **Start_Experimental_Crypt.cmd**，选择单张原生分辨率的小鼠结肠横切 H&E 图。也可以在仓库根目录用 PowerShell 运行下面的命令。示例中的 0.5847953216374269 µm/像素来自这张公开图的 200 µm 尺标横跨 342 个原生像素。处理自己的照片时请填写该照片真实的显微标定。
+On Windows, double-click **Start_Experimental_Crypt.cmd** in the repository root and select one native-resolution transverse mouse colon H&E image. Alternatively, run the following command in PowerShell from the repository root. The example uses 0.5847953216374269 µm/pixel because the 200 µm scale bar on this public image spans 342 native pixels. Use the actual microscope calibration for your own image.
 
 ```powershell
 python tools/experimental_crypt.py "../colon_data/impc_replication/images/037ef98db6c125dee4fade4333baf866_s1.jpg" --mpp 0.5847953216374269 --out "experimental_outputs/first_mouse"
 ```
 
-程序可直接读出 OME 或扫描仪记录的物理标定。普通 JPG、PNG 或只有通用分辨率标签的 TIFF 需要显式提供 `--mpp`。每份输出使用一个新目录或空目录。运行前可用 `python tools/experimental_crypt.py --help` 查看参数。显微照片来源与样本编号可分别通过 `--source-url`、`--specimen-id` 和 `--observation-id` 写入审计记录。
+The software can read physical calibration from OME or scanner metadata. Ordinary JPGs, PNGs and TIFFs with only generic resolution tags require an explicit `--mpp`. Use a new or empty output directory for each run. Run `python tools/experimental_crypt.py --help` to inspect the options. Record the image source and sample identifiers with `--source-url`, `--specimen-id` and `--observation-id`.
 
-| 文件 | 如何核对 |
+| Output file | What to check |
 |---|---|
-| `overlay.png` | 在保留原始颜色的图像上叠加轮廓。青色表示预测黏膜，带暗色外缘的亮绿色表示预测隐窝。 |
-| `experimental_mask.png` | 灰度值 0 为预测黏膜外，128 为黏膜内其余区域，255 为黏膜内预测隐窝。数值大于 0 的像素共同组成分母。 |
-| `experimental_result.json` | `measurement.raw_fraction` 是 0–1 面积比例。通过质控后，`research_fraction_after_qc` 记录相同比例。需复核时该项为空，原因见 `review_reasons`。 |
+| `overlay.png` | Outlines on the original-color image. Cyan marks predicted mucosa. Bright green with a dark outer edge marks predicted crypts. |
+| `experimental_mask.png` | Pixel value 0 is outside predicted mucosa, 128 is other tissue within predicted mucosa, and 255 is predicted crypt within mucosa. Every pixel above 0 contributes to the denominator. |
+| `experimental_result.json` | `measurement.raw_fraction` gives the area fraction on a 0–1 scale. `research_fraction_after_qc` records the same fraction if quality checks pass. If review is required, this field is empty and `review_reasons` explains why. |
 
-复核示例叠图时，在右下方黑色尺标上方的裸玻片上可看到一个被标为隐窝的小绿圈，组织内部也有外观似腺窝的区域未获绿色轮廓。即使通过自动质控，仍有必要让熟悉结肠组织学的人逐图判断假阳性和漏检。
+In the example overlay, a small green circle on bare glass just above the black scale bar at the lower right was labeled as crypt. Some gland-like structures within the tissue lack a green outline. Review each overlay with someone familiar with colon histology to identify false positives and missed crypts, including in images that pass automated checks.
 
-实际复算了上述首只小鼠的 section 1。导出掩膜中可数到 **93,401** 个隐窝像素和 **6,327,762** 个黏膜像素，即 **1.4761%**，与揭盲前登记的该鼠记录完全一致。这一探索性命令的输出单独保存，默认实验统计使用发布版流程的结果。研究使用的原始照片来自 IMPC、Wellcome Sanger Institute 3i 和 BioImage Archive S-BIAD3147。 [原始照片](https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/147/S-BIAD3147/Files/WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/experimental/c2e4ac0f74f1211f812d12e29f9d19c5.jpg) · [署名许可](https://creativecommons.org/licenses/by/4.0/)
+We reran section 1 from the first mouse shown above. The exported mask contains **93,401** crypt pixels and **6,327,762** mucosa pixels, a fraction of **1.4761%**, matching the value locked before unblinding. This exploratory command writes separate outputs. The default experimental statistics use results from the released pipeline. Original photos are from IMPC, Wellcome Sanger Institute 3i and BioImage Archive S-BIAD3147. [Original photograph](https://ftp.ebi.ac.uk/biostudies/fire/S-BIAD/147/S-BIAD3147/Files/WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/experimental/c2e4ac0f74f1211f812d12e29f9d19c5.jpg) · [Attribution license](https://creativecommons.org/licenses/by/4.0/)

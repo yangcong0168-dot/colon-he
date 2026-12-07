@@ -1,20 +1,20 @@
 # Colon H&E
 
-上传一张小鼠结肠横切 H&E，查看自动黏膜轮廓、隐窝面积及上皮损伤估计。无需手工勾黏膜。本地网页、Python 接口和命令行调用相同的分析函数。实验室使用前请先核对切片叠图和原图像素大小。
+Upload one H&E-stained cross section of a mouse colon to see the predicted mucosal boundary, measure crypt area, and estimate epithelial injury. The software outlines the mucosa automatically. The local web app, Python interface, and command line use the same analysis function. Before using the measurements in an experiment, check the segmentation overlay and confirm the original image's pixel size.
 
-可直接上传随包的[有真实评分的示例图](examples/README.md)。主测试 154 只小鼠的上皮损伤分级平均误差为 0.27 分（0–3 分），在实验日期和窝别均独立的另 37 只小鼠中为 0.46 分。Shan 来源人工掩膜上的隐窝面积误差为 2.33 个百分点，来自 2 只小鼠的 3 张图。在另一来源的 16 只鼠中，原模型对 13 张图未检出隐窝。软件会标记空隐窝掩膜和异常黏膜分母，保留原始结果供核对。[测试与适用范围](reports/RESULTS.md)
+Try a bundled H&E image with a published reference score. On the 0–3 epithelial injury scale, mean absolute error was 0.27 points in the primary test cohort of 154 mice and 0.46 points in a separate test of 37 mice from different dates and litters. Crypt segmentation was more sensitive to the image source. On three manually outlined Shan images from two mice, the mean absolute error in crypt area fraction was 2.33 percentage points. On images from another source, the original model detected no crypts in 13 of 16 mice. The software flags empty crypt masks and implausible mucosal area measurements and preserves the original outputs for review. [Scored example images](examples/README.md) · [Test results and limitations](reports/RESULTS.md)
 
-## 在这台 Windows 电脑上使用
+## Run the Windows app
 
-双击 **Start_Colon_HE.cmd**。它使用项目已有的 Python 环境，核对模型权重，然后打开本机网页。选择含一个肠环的彩色图像，点击 **运行分析**。完成后可以下载叠图、两张分割掩膜、连通区域 CSV 和含全部读数的 JSON。
+After setup, double-click **Start_Colon_HE.cmd** to check the model weights and open the local web app. Choose a color image containing one colon ring and click **Run analysis**. You can download the overlay, both segmentation masks, a CSV of connected regions, and a JSON file containing all measurements.
 
-| 输出 | 含义 |
+| Output | Interpretation |
 |---|---|
-| 黏膜内隐窝面积占比 | 100 × 预测黏膜内隐窝面积 ÷ 预测黏膜面积。折叠、隐窝漏检和黏膜边界误差都可能影响它。 |
-| 隐窝与黏膜面积 | 按输入图像校准换算的 mm²。未确认比例尺的结果标为预览。 |
-| IMPC 上皮损伤估计 | 从单个肠环估计原研究盲评的上皮分项，连续 0–3 分。展示整数是连续估计的四舍五入值。 |
-| Shan 相对损伤等级 | 从一张横切图估计该鼠的平均上皮损伤 z 分数。以 −0.5 和 +0.5 划成较低、中间、较高。 |
-| 质量提示 | 标出图像裁到黏膜、低源分辨率、假设校准、无可测黏膜或组织不足。严重破坏的区域也可能被漏检。 |
+| Crypt area fraction within the mucosa | 100 × predicted crypt area inside the mucosal mask ÷ predicted mucosal area. Tissue folds, missed crypts, and errors in the mucosal boundary can all affect this value. |
+| Crypt and mucosal areas | Areas in mm², calculated using the input image calibration. Results with an unconfirmed pixel size are marked as previews. |
+| IMPC epithelial injury estimate | A continuous 0–3 estimate of the original study's blinded epithelial subscore for one colon ring. The displayed integer is the rounded estimate. |
+| Shan relative injury grade | One cross section is used to estimate the mouse's mean epithelial injury z-score. Cutoffs at −0.5 and +0.5 define the lower, intermediate, and higher categories. |
+| Quality flags | Flags identify cropped mucosa, low source resolution, assumed calibration, unmeasurable mucosa, or insufficient tissue. The model can also miss severely damaged regions. |
 
 ## Install on a teammate’s computer
 
@@ -31,11 +31,13 @@ The web app listens on `127.0.0.1:8765` and writes each analysis to a new direct
 
 ## Python interface
 
-### 独立隐窝网络的探索性测量
+### Exploratory measurements with the independent crypt model
 
-Windows 用户可双击 **Start_Experimental_Crypt.cmd**，或运行 `python tools/experimental_crypt.py IMAGE --mpp MICRONS_PER_PIXEL --out NEW_DIRECTORY`。它单独导出研究掩膜、原图叠图和质控 JSON。普通显微照片必须提供真实像素大小，有 OME 或扫描仪物理标定时可省略 `--mpp`。在另外锁定的 20 只 IMPC 小鼠中，该方法对全部 20 张照片给出了可复核比例，与官方上皮分数的秩相关为 −0.498，按鼠重抽样的 95% 区间为 −0.836 至 −0.030。同批图像中，默认隐窝流程有 19/20 张未检出隐窝。该批照片没有人工勾画的隐窝或黏膜边界，仍需用人工轮廓检验面积估计，也需另行验证能否从面积比例推断单只小鼠的病理分数。 [运行实例、输出解释及两种方法的逐鼠结果](reports/crypt_replication/README.md)
+On Windows, double-click **Start_Experimental_Crypt.cmd**, or run `python tools/experimental_crypt.py IMAGE --mpp MICRONS_PER_PIXEL --out NEW_DIRECTORY`. This exports the experimental masks, an overlay on the original image, and a quality-control JSON file. Supply the measured pixel size for ordinary microscope photos. You can omit `--mpp` when the OME metadata or slide scanner provides physical calibration.
 
-### 默认分析接口
+In a separate, prespecified test of 20 IMPC mice, the experimental model produced a measurable crypt area fraction for all 20 photos. Spearman's rank correlation with the published epithelial subscore was −0.498 (95% mouse-bootstrap interval −0.836 to −0.030). The default model detected no crypts in 19 of the same 20 images. This cohort has no manual crypt or mucosal outlines, so it cannot establish the accuracy of the area measurements. Using the area fraction to predict an individual mouse's pathology score also requires separate validation. [Example command, output interpretation, and results for each mouse](reports/crypt_replication/README.md)
+
+### Default analysis interface
 
 The input module is independent of training, Flask and model weights. It returns an RGB NumPy array with the exact horizontal and vertical pixel sizes of the mask grid.
 
@@ -61,7 +63,7 @@ Strongly tinted microscope illumination can suppress the original network's cryp
 
 ## Experimental statistics
 
-队友只需要图像输入或统计脚本时，在仓库根目录运行 `python tools/export_team_tools.py teammate_tools`。输出目录包含可以单独使用的 `image_input.py` 与 `experiment_statistics.py`，以及单独的依赖和用法。
+To share just the image reader and statistics scripts with a teammate, run `python tools/export_team_tools.py teammate_tools` from the repository root. The output directory contains standalone copies of `image_input.py` and `experiment_statistics.py`, their dependencies, and usage instructions.
 
 Create a CSV with one row per actual section. Include every intended section before examining group differences. A mouse may have repeated sections. Paths are relative to this CSV.
 
@@ -98,7 +100,7 @@ Shan’s gland network uses overlapping 512-pixel tiles at 0.5 µm/px. A validat
 
 The [combined scored-photo index](manifests/impc_scored_photos.csv) links every eligible section to its native image URL, original epithelial subscore, specimen, section number, pixel digest and locked study role. It covers **1,916 distinct images from 958 mice** over three studies. The primary study used 441/139/154 mice for training/validation/testing. A second study used 37 new mice for date- and litter-independent testing. A third targeted 192 more animals and analyzed 92/32/63 for additional training/validation/testing. Data-quality exclusions were applied to entire animals. [Expanded training study](reports/impc_expansion/README.md) · [Separate test of atrophic crypts](reports/atrophy_challenge/README.md)
 
-在上传页勾选“同时运行探索性隐窝模型”，可用同一张有显微标定的图查看两份叠图和独立的上皮分项。研究版单独启动时会在原图旁的 `Experimental_Crypt_Results` 中创建结果目录，原图位置不可写时可另选位置。青色为黏膜、亮绿色为隐窝。在 3 张以正常隐窝为主、带专家轮廓的 Shan 图上，这个入口的端到端隐窝 Dice 为 0.886，面积占比误差为 3.32 个百分点。[研究版单独启动](Start_Experimental_Crypt.cmd) · [人工轮廓对照](reports/experimental_mask_agreement/README.md)
+On the upload page, select **Also run the experimental crypt model** to see both overlays and the independent epithelial injury estimate for the same calibrated image. The standalone experimental launcher creates a results directory under `Experimental_Crypt_Results` beside the source image. If that location is read-only, you can choose another directory. In the experimental overlay, cyan marks mucosa and bright green marks crypts. On three expert-outlined Shan images containing mostly normal crypts, this workflow achieved an end-to-end crypt Dice score of 0.886 and a mean absolute error in crypt area fraction of 3.32 percentage points. [Standalone launcher](Start_Experimental_Crypt.cmd) · [Comparison with expert outlines](reports/experimental_mask_agreement/README.md)
 
 - Read [held-out results and limits](reports/RESULTS.md) before interpreting a prediction as an experimental finding.
 - Compare the [same-center date/litter replication](reports/impc_replication/README.md), [independent-source crypt-area challenge](reports/area_results.md) and [paired self-training experiment](reports/self_training/README.md). Run `python tools/check_report_numbers.py` to cross-check the published measurements directly from the CSV files using the Python standard library.

@@ -12,16 +12,16 @@ from pathlib import Path
 from uuid import uuid4
 
 BACKEND = Path(__file__).with_name("experimental_crypt.py")
-TITLE = "研究版 · 小鼠隐窝分割"
+TITLE = "Experimental mouse crypt segmentation"
 
 
 def pixel_size(text):
     try:
         value = float(text)
     except (TypeError, ValueError) as exc:
-        raise ValueError("请输入实际显微标定值，单位为 µm/px。") from exc
+        raise ValueError("Enter the measured microscope pixel size in µm/px.") from exc
     if not math.isfinite(value) or not 0.02 <= value <= 8:
-        raise ValueError("像素尺寸必须在 0.02 到 8 µm/px 范围内。")
+        raise ValueError("The pixel size must be between 0.02 and 8 µm/px.")
     return value
 
 
@@ -36,9 +36,9 @@ def new_output(image, parent):
 
 def start(image, out, mpp, log):
     if not image.is_file():
-        raise FileNotFoundError(f"找不到输入图像。 {image}")
+        raise FileNotFoundError(f"Input image not found: {image}")
     if not BACKEND.is_file():
-        raise FileNotFoundError(f"缺少研究版分析脚本。 {BACKEND}")
+        raise FileNotFoundError(f"Experimental analysis script not found: {BACKEND}")
     command = [sys.executable, str(BACKEND), str(image), "--out", str(out)]
     if mpp is not None:
         command.extend(("--mpp", str(mpp)))
@@ -61,14 +61,14 @@ def read_log(log):
 
 def brief(log):
     lines = [v.strip() for v in log.splitlines() if v.strip()]
-    return lines[-1] if lines else "分析程序未返回详细原因。"
+    return lines[-1] if lines else "The analysis program did not report a reason."
 
 
 def result_files(out):
     result = out / "experimental_result.json"
     overlay = out / "overlay.png"
     if not result.is_file() or not overlay.is_file():
-        raise ValueError("分析未产生完整的结果 JSON 和叠图。")
+        raise ValueError("The analysis did not produce both the results JSON and the overlay.")
     return json.loads(result.read_text(encoding="utf-8")), overlay
 
 
@@ -76,18 +76,18 @@ def measurement_status(result):
     measure = result["measurement"]
     value = measure["research_fraction_after_qc"]
     if measure["status"] == "available" and value is not None:
-        return f"研究版隐窝面积占预测黏膜面积的 {100 * float(value):.1f}%。请结合原始 H&E 核对边界。"
+        return f"Predicted crypts cover {100 * float(value):.1f}% of the predicted mucosa. Check the boundaries against the original H&E image."
     reasons = {
-        "insufficient_tissue": "可评估组织不足",
-        "partial_field": "视野仅包含部分肠环",
-        "review_color": "无法可靠校正染色或背景",
-        "missing_mucosa": "未检出可评估黏膜",
-        "review_mucosa_extent": "预测黏膜范围需人工复核",
-        "review_no_detected_crypts": "黏膜内未检出隐窝",
+        "insufficient_tissue": "too little tissue is visible",
+        "partial_field": "the field contains only part of the ring",
+        "review_color": "staining or background color could not be reliably corrected",
+        "missing_mucosa": "no measurable mucosa was detected",
+        "review_mucosa_extent": "the mucosal boundary needs review",
+        "review_no_detected_crypts": "no crypts were detected within the mucosa",
     }
     labels = [reasons.get(r, r) for r in measure.get("review_reasons", [])]
-    reason = "、".join(labels) or "模型要求人工复核"
-    return f"研究叠图已生成。面积比例需复核，原因是{reason}。"
+    reason = ", ".join(labels) or "the model flagged the measurement for review"
+    return f"The experimental overlay is ready. Review the area fraction because {reason}."
 
 
 def open_local(path):
@@ -101,7 +101,7 @@ def open_local(path):
 
 def noninteractive(args):
     if args.image is None:
-        raise ValueError("--non-interactive 需要指定单张横切图。")
+        raise ValueError("Provide one transverse section image when using --non-interactive.")
     source = args.image.resolve()
     out = new_output(source, args.output_parent)
     with tempfile.TemporaryFile() as log:
@@ -112,13 +112,13 @@ def noninteractive(args):
         print(diagnostic, file=sys.stderr)
         if code == 3:
             print(
-                "请提供相机或显微镜标定的实际像素尺寸，使用 --mpp 数值。",
+                "Use --mpp to enter the pixel size recorded by the camera or microscope.",
                 file=sys.stderr,
             )
         return code
     data, overlay = result_files(out)
     print(measurement_status(data))
-    print(f"研究版叠图已保存到 {overlay}", flush=True)
+    print(f"Experimental overlay saved to {overlay}", flush=True)
     if not args.no_open:
         open_local(overlay)
     return 0
@@ -200,10 +200,10 @@ def native_dialog(kind, message):
 def window(args):
     if os.name != "nt":
         raise ValueError(
-            "本图形启动入口使用 Windows 自带的对话框。其他平台可以使用 --non-interactive。"
+            "The graphical launcher uses Windows dialogs. On other platforms, run with --non-interactive."
         )
     if args.image is None:
-        selected = native_dialog("file", "选择一张小鼠结肠 H&E 横切面")
+        selected = native_dialog("file", "Select one transverse mouse colon H&E image")
         if not selected:
             return 0
         source = Path(selected).resolve()
@@ -212,13 +212,13 @@ def window(args):
     try:
         out = new_output(source, args.output_parent)
     except OSError:
-        selected = native_dialog("folder", "原位置不可写，请选择研究结果保存位置。")
+        selected = native_dialog("folder", "The original directory is read-only. Choose a folder for the experimental results.")
         if not selected:
             return 0
         out = new_output(source, Path(selected))
     measured = args.mpp
     while True:
-        print(f"研究版正在分析 {source.name}。请保持窗口打开。", flush=True)
+        print(f"Analyzing {source.name}. Keep this window open.", flush=True)
         with tempfile.TemporaryFile() as log:
             proc = start(source, out, measured, log)
             code = proc.wait()
@@ -228,10 +228,10 @@ def window(args):
         while True:
             answer = native_dialog(
                 "scale",
-                "图像缺少可靠的显微标定。请输入扫描仪、相机或显微镜记录的实际像素尺寸（µm/px）。\n\n普通印刷 DPI 不能确定组织尺度。此输入框适用于正方形像素。两轴不同可导出保留两轴标定的 OME-TIFF。",
+                "Enter the pixel size recorded by the scanner, camera or microscope (µm/px). This image has no reliable microscope calibration.\n\nPrint DPI cannot establish tissue scale. Enter one value for square pixels. If the axes differ, export an OME-TIFF with calibration for both axes.",
             )
             if not answer:
-                print("没有提供实际像素尺寸。已取消本次研究分析。")
+                print("Analysis canceled because no pixel size was supplied.")
                 return 0
             try:
                 measured = pixel_size(answer)
@@ -241,7 +241,7 @@ def window(args):
     if code:
         reason = brief(diagnostic)
         print(reason, file=sys.stderr)
-        native_dialog("error", "此图未完成测量。\n\n" + reason)
+        native_dialog("error", "Measurement could not be completed for this image.\n\n" + reason)
         return code
     data, overlay = result_files(out)
     message = measurement_status(data)
@@ -250,10 +250,10 @@ def window(args):
         try:
             open_local(overlay)
         except OSError as exc:
-            message += f"\n系统未能打开默认图片查看器。{exc}"
+            message += f"\nThe default image viewer could not be opened. {exc}"
     if (
         native_dialog(
-            "done", f"{message}\n\n结果已保存到\n{out}\n\n是否打开结果文件夹？"
+            "done", f"{message}\n\nResults saved to\n{out}\n\nOpen the results folder?"
         )
         == "Yes"
     ):

@@ -150,7 +150,7 @@ class WebContract(unittest.TestCase):
                 self.assertEqual(reply.status_code, 303)
                 page = browser.get(reply.location)
                 self.assertIn("25.0%", page.get_data(as_text=True))
-                self.assertIn("中间", page.get_data(as_text=True))
+                self.assertIn("Intermediate", page.get_data(as_text=True))
                 archive = browser.get(reply.location + "/results.zip")
                 with zipfile.ZipFile(io.BytesIO(archive.data)) as contents:
                     self.assertEqual(set(contents.namelist()), set(RESULT_FILES))

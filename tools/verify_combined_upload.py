@@ -38,7 +38,7 @@ def main(image, known, out):
         if run.status_code != 303:
             raise ValueError("Calibrated real specimen upload failed.")
         page = client.get(run.location)
-        if page.status_code != 200 or "探索性隐窝分割" not in page.get_data(
+        if page.status_code != 200 or "Experimental crypt segmentation" not in page.get_data(
             as_text=True
         ):
             raise ValueError("The completed web case is missing its research results.")

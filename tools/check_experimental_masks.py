@@ -107,17 +107,20 @@ def main(data, out, cache):
         json.dumps(outcome, indent=2, allow_nan=False), encoding="utf-8"
     )
     lines = [
-        "# 研究版单图入口与人工隐窝轮廓的比较",
+        "# Experimental single-image crypt segmentation against manual outlines",
         "",
-        "预先选定原划分中的两只保留鼠、全部三张有像素标注的切片。分别上传原色与固定乘性偏绿照明（RGB 白点 178、200、172）的同一图，校准均为 0.5 µm/像素。研究版按自己的规则估计玻片白点、黏膜和隐窝；比较对齐的输出掩膜与人工隐窝和黏膜。该补充检查在观察到 20 只 IMPC 鼠的秩关联后进行，未按结果调整参数。",
+        "We prespecified the two held-out mice in the original split and included all three sections with pixel annotations. We uploaded each image twice at 0.5 µm/px, once in its native colors and once under a fixed multiplicative green cast (RGB white point 178, 200, 172). The experimental workflow estimated the glass white point, mucosa and crypts. We compared its aligned masks to manual crypt and mucosal outlines. This supplementary check followed the rank-association study in 20 IMPC mice. Parameters were unchanged after viewing the results.",
         "",
-        "| 条件 | 合格张数 | 黏膜 Dice | 端到端隐窝 Dice | 隐窝占比平均绝对误差（百分点） |",
+        "| Condition | Images passing checks | Mucosa Dice | End-to-end crypt Dice | Crypt fraction MAE (percentage points) |",
         "|---|---:|---:|---:|---:|",
     ]
-    for profile, label in (("native", "原色"), ("dim_green", "模拟偏暗和偏绿")):
+    for profile, label in (
+        ("native", "Native color"),
+        ("dim_green", "Simulated dim green illumination"),
+    ):
         vals = outcome[profile]
         error = (
-            "无读数"
+            "Unavailable"
             if vals["absolute_error_pp"] is None
             else f"{vals['absolute_error_pp']:.2f}"
         )
@@ -126,9 +129,9 @@ def main(data, out, cache):
         )
     lines += [
         "",
-        "Dice 包含所有上传图的原始掩膜。绝对误差含每个有原始分母的审计读数，先在鼠内平均，再在鼠间平均。三张图的 735 个有效人工轮廓中，733 个原标为正常；两种照明共享同一批组织。该测试能检查单图入口的像素重叠，却不能给出其他实验室受损隐窝的准确率。",
+        "Dice includes the raw masks for every upload. Area error includes every audited reading with an available raw denominator, averaged within mouse and then across mice. Of 735 eligible manual outlines on the three images, 733 were labeled normal. Both illumination conditions use the same tissue. This check estimates pixel overlap in these sections. Accuracy on damaged crypts in other laboratories remains unknown.",
         "",
-        "[逐张读数](sections.csv) · [机器可读结果](results.json) · [独立相机照片研究](../crypt_replication/README.md)",
+        "[Section-level measurements](sections.csv) · [Machine-readable results](results.json) · [Independent camera-image study](../crypt_replication/README.md)",
     ]
     (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 

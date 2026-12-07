@@ -133,34 +133,34 @@ def run(args):
         intact = report["all_scored"]
         released = report["grade_released_only"]
         reason_labels = {
-            "withheld_color_review": "色偏且缺少符合校正条件的稳定玻片背景",
-            "withheld_partial_field": "物理视野过小",
-            "insufficient_stained_texture": "可用组织纹理不足",
-            "model_not_release_eligible": "模型尚未达到放行条件",
+            "withheld_color_review": "a color cast with insufficient stable glass for correction",
+            "withheld_partial_field": "an insufficient physical field of view",
+            "insufficient_stained_texture": "insufficient usable tissue texture",
+            "model_not_release_eligible": "a model ineligible for release",
         }
-        reason = "、".join(
-            f"{v} 张因{reason_labels.get(k, k)}"
+        reason = ", ".join(
+            f"{v} due to {reason_labels.get(k, k)}"
             for k, v in report["reasons"].items()
             if k != "released"
         )
         released_mae = f"{released[mae]:.3f}" if released else "—"
         released_agreement = f"{released[accuracy]:.1%}" if released else "—"
-        reason_text = f"{reason}，未予分级。" if reason else ""
+        reason_text = f"Images withheld: {reason}. " if reason else ""
         name = (
-            "独立日期与窝别复测"
+            "Replication on independent dates and litters"
             if args.cohort == "replication"
-            else "扩展研究的独立测试组"
+            else "Independent test set of the expansion study"
         )
-        text = f"""# {name}中的网页上皮损伤分级
+        text = f"""# Web app epithelial injury grading — {name}
 
-沿用已发布程序的图像质量、显微照片颜色和物理视野检查。固定分级模型对 {report["n_mice"]} 只鼠的 {report["n_photos"]} 张图给出预测；网页实际放行 {report["n_grades_released"]} 张（{report["release_fraction"]:.1%}）。{report["mice_with_any_released"]} 只鼠至少一张可给分，{report["mice_with_all_released"]} 只鼠的所有照片均可给分。{report["n_photo_scale_bar"]} 张有匹配的 200 µm 比例尺，其余 {report["n_photo_fallback_requested"]} 张走网页默认校准路径。
+We applied the released software's image quality, color and physical field-of-view checks. The frozen model predicted scores for {report["n_photos"]} photographs from {report["n_mice"]} mice. The app displayed scores for {report["n_grades_released"]} images ({report["release_fraction"]:.1%}). At least one image received a score in {report["mice_with_any_released"]} mice, and every image received a score in {report["mice_with_all_released"]} mice. A matching 200 µm scale bar was available in {report["n_photo_scale_bar"]} images. The other {report["n_photo_fallback_requested"]} used the app's default calibration path.
 
-| 图像范围 | 每只鼠等权的平均绝对误差，0–3 分 | 每只鼠等权的整数分级一致率 |
+| Images evaluated | Mouse-weighted MAE on the 0–3 scale | Mouse-weighted rounded-grade agreement |
 |---|---:|---:|
-| 全部有参考分的照片 | {intact[mae]:.3f} | {intact[accuracy]:.1%} |
-| 网页放行的照片 | {released_mae} | {released_agreement} |
+| All images with a reference score | {intact[mae]:.3f} | {intact[accuracy]:.1%} |
+| Images graded by the app | {released_mae} | {released_agreement} |
 
-{reason_text}表中先在鼠内取平均，再让每只可评估的小鼠等权。放行子集的表现受哪些照片通过检查影响。此次仅检验上皮损伤分项，画出的隐窝边界没有独立专家掩膜可供比较。[逐张结果](sections.csv) · [逐鼠放行数量](mice.csv) · [数值与校验](summary.json) · [公共图像来源](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147)
+{reason_text}The table averages within each mouse and weights each evaluable mouse equally. The graded subset depends on which images pass the checks. This study evaluated the epithelial injury subscore. Independent expert crypt masks were unavailable for a boundary comparison. [Image-level results](sections.csv) · [Grading coverage by mouse](mice.csv) · [Metrics and checksums](summary.json) · [Public image source](https://www.ebi.ac.uk/biostudies/bioimages/studies/S-BIAD3147)
 """
         (stage / "README.md").write_text(text, encoding="utf-8")
         stage.rename(args.out)

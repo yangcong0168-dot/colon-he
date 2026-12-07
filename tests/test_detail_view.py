@@ -31,22 +31,23 @@ class DetailView(unittest.TestCase):
                 "impc_epithelial_injury": {
                     "grade": 2,
                     "score": 2.1,
-                    "endpoint": "epithelial injury",
+                    "endpoint": "同鼠同张切片的上皮评分",
                 },
             }
             (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
             with create_app(work).test_client() as client:
                 html = client.get("/results/" + key).get_data(as_text=True)
             self.assertNotIn("0.000 / 0.750", html)
-            self.assertEqual(html.count(">待复核<"), 2)
+            self.assertEqual(html.count(">Needs review<"), 2)
             self.assertIn("2 / 3", html)
+            self.assertIn("the epithelial score for this section of the same mouse", html)
             self.assertNotIn("detail-zoom", html)
             summary.update(measurement_status="review_partial_field", crypt_area_mm2=.2,
                            unreviewed_crypt_area_pct=26.7, qc_flags=["strong_color_cast_review", "partial_field_below_800um"])
             (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
             with create_app(work).test_client() as client:
                 partial = client.get("/results/" + key).get_data(as_text=True)
-            self.assertEqual(partial.count(">待复核<"), 2)
+            self.assertEqual(partial.count(">Needs review<"), 2)
             self.assertNotIn("0.200 / 0.750", partial)
 
     def test_scaled_layers_alignment_transparency_and_web_files(self):
@@ -80,7 +81,7 @@ class DetailView(unittest.TestCase):
                 "injury": {"band": None, "score_z": None},
             }
             (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "标尺"):
+            with self.assertRaisesRegex(ValueError, "spatial calibration"):
                 write_detail_layers(
                     source, output, summary | {"mask_mpp_x": 0.75}, mpp=(1, 0.5)
                 )

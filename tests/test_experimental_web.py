@@ -76,7 +76,7 @@ class OptionalResearchUpload(unittest.TestCase):
             research_json = Path(work) / combined.rsplit("/", 1)[1] / "experimental/experimental_result.json"
             research_json.write_text('{"measurement": {}}')
             html = client.get(combined).get_data(as_text=True)
-            self.assertIn("研究分割运行失败", html)
+            self.assertIn("Experimental segmentation failed", html)
             self.assertIn("2 / 3", html)
 
     def test_missing_calibration_and_model_failure_preserve_main(self):
@@ -86,11 +86,11 @@ class OptionalResearchUpload(unittest.TestCase):
                 key, html = self.upload(client, shan="on", experimental="on")
                 self.assertNotIn("--mpp", run.call_args.args[0])
                 self.assertIn("--display-name=original.png", run.call_args.args[0])
-                self.assertIn("研究分割需要真实显微标定", html)
+                self.assertIn("Experimental segmentation requires microscope calibration", html)
             with patch("colon_he.web._run_experimental", side_effect=RuntimeError("test failure")):
                 with self.assertLogs("colon_he.web", "ERROR"):
                     key, html = self.upload(client, mpp="0.61", experimental="on")
-                self.assertIn("研究分割运行失败", html)
+                self.assertIn("Experimental segmentation failed", html)
             self.assertIn("2 / 3", html)
             with client.get(key + "/summary.json") as primary:
                 self.assertEqual(primary.status_code, 200)

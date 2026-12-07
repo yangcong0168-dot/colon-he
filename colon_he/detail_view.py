@@ -19,7 +19,7 @@ MAX_SIDE = 2400
 def _display_mask(path, grid, size):
     with Image.open(path) as im:
         if im.size != grid or im.mode != "L":
-            raise ValueError("掩膜与原图的分析网格不一致。")
+            raise ValueError("The mask and source image use different analysis grids.")
         return np.array(im.resize(size, Image.Resampling.NEAREST), dtype=np.uint8)
 
 
@@ -31,7 +31,7 @@ def write_detail_layers(path, destination, summary, *, mpp=None, fallback_mpp=No
             hashlib.file_digest(image_file, "sha256").hexdigest()
             != summary["input_sha256"]
         ):
-            raise ValueError("局部检查原图与分析输入不一致。")
+            raise ValueError("The source image for close inspection differs from the image used for analysis.")
     section = load_section(path, mpp, fallback_mpp=fallback_mpp)
     height, width = section.rgb.shape[:2]
     grid = (width, height)
@@ -41,7 +41,7 @@ def write_detail_layers(path, destination, summary, *, mpp=None, fallback_mpp=No
             math.isclose(section.mpp_y, summary["mask_mpp_y"], rel_tol=1e-8),
         )
     ):
-        raise ValueError("图像与掩膜的像素位置或物理标尺不一致。")
+        raise ValueError("The image and mask differ in pixel alignment or spatial calibration.")
     factor = min(1.0, MAX_SIDE / max(grid))
     size = (max(1, round(width * factor)), max(1, round(height * factor)))
     rgb = Image.fromarray(section.rgb).resize(size, Image.Resampling.LANCZOS)

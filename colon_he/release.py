@@ -21,16 +21,30 @@ SIGNATURE = hashlib.sha256(
 ).hexdigest()
 DETECTION_VERSION = "zero_crypt_detection_review_v1"
 
+# These endpoint descriptions are embedded in earlier fitted models and saved results.
+_LEGACY_ENDPOINTS = {
+    "同鼠同张切片的上皮评分": "the epithelial score for this section of the same mouse",
+    "同鼠两个结肠部位上皮评分的平均值": "the mean epithelial score across two colon sites in the same mouse",
+}
+
+
+def translate_endpoint_labels(result):
+    """Translate legacy descriptive labels without changing scores or unfamiliar endpoints."""
+    for key in ("impc_epithelial_injury", "raw_impc_epithelial_injury"):
+        score = result.get(key)
+        if score and score.get("endpoint") in _LEGACY_ENDPOINTS:
+            score["endpoint"] = _LEGACY_ENDPOINTS[score["endpoint"]]
+
 
 def _check_extent(result):
     w, h = result["mask_size_px"]
     frame_mm2 = w * h * result["mask_mpp_x"] * result["mask_mpp_y"] / 1e6
     if not math.isfinite(frame_mm2) or frame_mm2 <= 0:
-        raise ValueError("测量掩膜的物理视野面积无效。")
+        raise ValueError("The calibrated field area for the measurement masks is invalid.")
     mucosa = result["mucosa_area_mm2"] / frame_mm2
     glass = result["camera_color"]["glass_fraction"]
     if not (0 <= mucosa <= 1 + 1e-12 and 0 <= glass <= 1):
-        raise ValueError("黏膜或玻片的像素面积比例无效。")
+        raise ValueError("The pixel area fraction for mucosa or glass is invalid.")
     flag = (
         not result["image_quality"]["partial_field"]
         and result["camera_color"]["stable_glass"]
@@ -64,7 +78,7 @@ def _copy_contents(source, stage):
     for item in source.iterdir():
         destination = stage / item.name
         if item.is_symlink():
-            raise ValueError("分析结果中出现意外的文件链接。")
+            raise ValueError("The analysis output contains an unexpected file link.")
         if item.is_dir():
             destination.mkdir()
             _copy_contents(item, destination)
@@ -72,7 +86,7 @@ def _copy_contents(source, stage):
             with item.open("rb") as raw, destination.open("xb") as output:
                 shutil.copyfileobj(raw, output, length=1024 * 1024)
         else:
-            raise ValueError("分析结果中出现无法发布的文件类型。")
+            raise ValueError("The analysis output contains an unsupported file type.")
 
 
 def check_detection(result):
@@ -112,7 +126,7 @@ def analyze(
     """Publish one complete result using ordinary destination-inherited access controls."""
     destination = Path(destination).absolute()
     if destination.exists():
-        raise ValueError("输出目录已存在，请选择新目录。")
+        raise ValueError("The output directory already exists. Choose a new directory.")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=destination.parent) as scratch:
         private = Path(scratch) / "result"
@@ -126,6 +140,7 @@ def analyze(
         )
         _check_extent(result)
         check_detection(result)
+        translate_endpoint_labels(result)
         stage = destination.parent / f".release-{uuid.uuid4().hex}"
         stage.mkdir()
         try:
@@ -134,7 +149,7 @@ def analyze(
                 json.dumps(result, indent=2, allow_nan=False), encoding="utf-8"
             )
             if destination.exists():
-                raise ValueError("输出目录在分析期间已被创建，请选择新目录。")
+                raise ValueError("The output directory was created during analysis. Choose a new directory.")
             stage.rename(destination)
         finally:
             if (

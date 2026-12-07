@@ -1,4 +1,4 @@
-"""Build a self-contained, Chinese-language report from the public case outputs."""
+"""Build a self-contained English report from public case outputs."""
 
 import argparse
 import base64
@@ -46,11 +46,11 @@ def build(delivery, reports):
                 preview, format="JPEG", quality=88, optimize=True
             )
         thumbnail = base64.b64encode(preview.getvalue()).decode("ascii")
-        independent_picture = f'<img loading="lazy" alt="预先按鼠号选定的第一张公开横切图上的研究版隐窝预测" src="data:image/jpeg;base64,{thumbnail}"><p class="caption"><a href="IMPC_crypt_comparison/overlay.png">放大查看原分辨率叠图</a> · <a href="IMPC_crypt_comparison/experimental_result.json">本图研究版测量</a></p>'
+        independent_picture = f'<img loading="lazy" alt="Experimental crypt prediction for the first public ring selected by mouse ID" src="data:image/jpeg;base64,{thumbnail}"><p class="caption"><a href="IMPC_crypt_comparison/overlay.png">Full-resolution overlay</a> · <a href="IMPC_crypt_comparison/experimental_result.json">Experimental measurements for this image</a></p>'
     atrophy_figure = delivery / "Shan_holdout/atrophy_challenge.png"
     detail = ""
     if atrophy_figure.is_file():
-        detail = f'<img loading="lazy" alt="重度萎缩隐窝的原始 H&E、人工轮廓与整鼠留出模型，包含零覆盖和高覆盖示例" src="{embed(atrophy_figure)}">'
+        detail = f'<img loading="lazy" alt="H&amp;E, manual outlines and leave-one-mouse-out predictions for severely atrophic crypts, including examples of zero and high coverage" src="{embed(atrophy_figure)}">'
     extra = ""
     if (reports / "impc_expansion/results.json").is_file():
         expansion = load(reports / "impc_expansion/results.json")["added_test"]
@@ -58,30 +58,30 @@ def build(delivery, reports):
         old, fresh = expansion["frozen"], expansion["expanded"]
         diff = expansion["paired_change_mae_expanded_minus_frozen"]
         lo, hi = diff["bootstrap_95"]
-        extra = f"<h3>扩大有评分训练集后</h3><p>加入 {fit['n_added_train_mice']} 只有原始切片评分的新训练鼠后，用 {fresh['n_mice']} 只来自不同新窝别的鼠作独立比较。原模型 MAE {old['single_section_mouse_macro_mae']:.3f}，扩充模型 {fresh['single_section_mouse_macro_mae']:.3f}，差值 {diff['estimate']:+.3f} 分（鼠级 95% 区间 {lo:+.3f} 至 {hi:+.3f}）。原模型和扩充模型在打开这些评分前已锁定。使用网页时默认调用原模型。</p>"
+        extra = f"<h3>Expanded training set</h3><p>We added {fit['n_added_train_mice']} training mice with original section scores and compared the models on {fresh['n_mice']} independent mice from distinct new litters. Original model MAE was {old['single_section_mouse_macro_mae']:.3f} and expanded model MAE was {fresh['single_section_mouse_macro_mae']:.3f}. The paired difference was {diff['estimate']:+.3f} points (mouse-level 95% interval {lo:+.3f} to {hi:+.3f}). Both models were locked before opening the scores. The web app retains the original model as its default.</p>"
     cases = []
     for folder, name, explanation in (
         (
             "IMPC_example",
-            "人工上皮评分 3 的横切图",
-            "黏膜轮廓进入玻片背景。软件保留上皮估分，隐窝面积进入复核。",
+            "Transverse section with a manual epithelial score of 3",
+            "The predicted mucosa extends onto the glass. The software retains the epithelial score and flags the crypt area for review.",
         ),
         (
             "IMPC_low_example",
-            "人工上皮评分 0 的横切图",
-            "图中的组织部分超出画面。金色标出了检出的隐窝，可见仍有漏分。",
+            "Transverse section with a manual epithelial score of 0",
+            "Part of the tissue extends beyond the frame. Gold marks detected crypts. Some visible crypts were missed.",
         ),
     ):
         s = load(delivery / folder / "analysis/summary.json")
         source = load(delivery / folder / "source.json")
         raw = s["crypt_area_pct"]
-        measured = "待复核" if raw is None else f"{raw:.2f}%"
+        measured = "Review required" if raw is None else f"{raw:.2f}%"
         grade = s["impc_epithelial_injury"]
         cases.append(f'''<article><h3>{name}</h3>
-<p>软件估分 <strong>{grade["score"]:.2f} / 3</strong>，隐窝占黏膜面积 <strong>{measured}</strong>。{explanation}</p>
-<img loading="lazy" alt="左侧原图，右侧青色为模型黏膜边界，金色为隐窝预测" src="{embed(delivery / folder / "analysis/overlay.png")}">
-<p class="caption">IMPC / Wellcome Sanger Institute / 3i，S-BIAD3147，CC BY 4.0。软件叠图。
-<a href="{escape(source["source_url"], quote=True)}">原始图像</a> · <a href="{folder}/analysis/summary.json">本图结果 JSON</a></p></article>''')
+<p>Estimated epithelial score <strong>{grade["score"]:.2f} / 3</strong>. Crypt area as a percentage of mucosal area: <strong>{measured}</strong>. {explanation}</p>
+<img loading="lazy" alt="Original image on the left. The overlay on the right shows the mucosal boundary in teal and predicted crypts in gold." src="{embed(delivery / folder / "analysis/overlay.png")}">
+<p class="caption">Software overlay on an image from IMPC / Wellcome Sanger Institute / 3i, S-BIAD3147, CC BY 4.0.
+<a href="{escape(source["source_url"], quote=True)}">Source image</a> · <a href="{folder}/analysis/summary.json">Image results (JSON)</a></p></article>''')
     with (reports / "coverage_test.csv").open(
         encoding="utf-8-sig", newline=""
     ) as stream:
@@ -89,13 +89,13 @@ def build(delivery, reports):
             f"<tr><td>{escape(r['sample_id'])}</td><td>{float(r['reference_pct']):.2f}%</td><td>{float(r['predicted_pct']):.2f}%</td></tr>"
             for r in csv.DictReader(stream)
         )
-    summary_table = f"""<table><thead><tr><th>评估</th><th>样本</th><th>连续分数平均绝对误差</th><th>整数分级一致率</th></tr></thead><tbody>
-<tr><td>原始锁定测试集</td><td>{main["n_mice"]} 只，{main["n_sections"]} 张</td><td>{main["single_section_mouse_macro_mae"]:.3f} / 3</td><td>{main["exact_rounded_grade_accuracy_mouse_macro"]:.1%}</td></tr>
-<tr><td>新实验日期和新窝别，同中心</td><td>{new["scored_mice"]} 只，{new["scored_sections"]} 张</td><td>{alt["mae_0_3"]:.3f} / 3</td><td>{alt["rounded_accuracy"]:.1%}</td></tr></tbody></table>"""
-    source_3 = '<a href="https://doi.org/10.1371/journal.pone.0252429">Shan 原文</a> · <a href="https://web.mousephenotype.org/impress/pdf?procID=235">IMPC 原始盲评方案</a>'
-    document = f'''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小鼠结肠 H&amp;E 单图分析 · 结果报告</title><style>
-:root{{color-scheme:light;font-family:Inter,"Microsoft YaHei",system-ui,sans-serif;background:#f5f6f3;color:#172b2a}}
+    summary_table = f"""<table><thead><tr><th>Evaluation</th><th>Sample</th><th>Continuous-score MAE</th><th>Rounded-grade agreement</th></tr></thead><tbody>
+<tr><td>Original locked test set</td><td>{main["n_mice"]} mice, {main["n_sections"]} images</td><td>{main["single_section_mouse_macro_mae"]:.3f} / 3</td><td>{main["exact_rounded_grade_accuracy_mouse_macro"]:.1%}</td></tr>
+<tr><td>Same center, new dates and litters</td><td>{new["scored_mice"]} mice, {new["scored_sections"]} images</td><td>{alt["mae_0_3"]:.3f} / 3</td><td>{alt["rounded_accuracy"]:.1%}</td></tr></tbody></table>"""
+    source_3 = '<a href="https://doi.org/10.1371/journal.pone.0252429">Shan et al.</a> · <a href="https://web.mousephenotype.org/impress/pdf?procID=235">IMPC blinded scoring protocol</a>'
+    document = f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mouse colon H&amp;E single-image analysis results</title><style>
+:root{{color-scheme:light;font-family:Inter,system-ui,sans-serif;background:#f5f6f3;color:#172b2a}}
 body{{margin:0}}main{{max-width:980px;margin:0 auto;padding:36px 24px 80px}}header{{border-top:5px solid #176965;padding:18px 0 8px}}
 h1{{font-size:clamp(27px,4vw,42px);margin:8px 0 15px;line-height:1.25}}h2{{font-size:24px;margin:36px 0 12px}}h3{{font-size:19px;margin:0 0 6px}}
 p{{line-height:1.75;margin:8px 0 12px}}a{{color:#005c65;text-underline-offset:3px}}img{{width:100%;height:auto;display:block;margin:12px 0}}
@@ -103,26 +103,26 @@ table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;mar
 article{{border:1px solid #d6deda;background:#fff;padding:18px;margin:15px 0;border-radius:8px}}.caption{{font-size:13px;color:#425851}}.note{{border-left:4px solid #9f6b1f;background:#faf3e8;padding:12px 16px}}
 @media(max-width:600px){{main{{padding:18px 13px 48px}}td,th{{padding:7px 4px;font-size:13px}}article{{padding:11px}}}}
 @media print{{main{{padding:0}}article,table,figure{{break-inside:avoid}}body{{background:white}}}}
-</style></head><body><main><header><h1>小鼠结肠 H&amp;E 单图分析</h1><p>输入单个横切肠环。软件自动勾出黏膜和隐窝，再独立估计本张切片的上皮损伤分项。图像、分数和示例均来自公开研究。</p></header>
-<p>实际下载 1,954 张 IMPC 原图，1,916 张、958 只小鼠符合完整图像和原始评分的分析要求。主队列按鼠分为 441 只训练、139 只验证、154 只测试。同一只鼠的两张切片总在同一组。另有 37 只作独立复测，扩充研究另外使用 92 只训练、32 只验证、63 只测试。<a href="Scored_photo_index.csv">逐张下载地址、真实评分与分组 CSV</a></p>
-<h2>上皮损伤分级</h2>{summary_table}
-<p>评分保留原始 0–3 分标度的小数，整数分级为四舍五入。主测试按鼠重采样得到 MAE 95% 区间 0.239–0.298，新日期和窝别的区间为 0.359–0.565。原主测试集中软件实际给分 {availability["n_grades_released"]}/{availability["n_photos"]} 张，其余进入图像质控复核。{source_3}</p>
-{extra}<div class="note"><strong>与你的实验有关的限制</strong><p>原 IMPC 方法使用 1.5% DSS 处理 7 天，第 10 天取材。你的是 2.5% DSS、10 天的 CD4-Cre Opa1 KO。你自己的切片没有参与验证。实验图可以用来产生探索性读数，逐鼠汇总时请保留所有待复核和缺失结果。</p></div>
-<h2>隐窝占黏膜的面积</h2>
-<p>下列三张 Shan 横切图有原始专家轮廓。用自动预测的隐窝除以自动预测的黏膜，再与人工面积比例对照，按鼠等权的平均绝对误差为 <strong>{covers["mouse_macro_mae_pp"]:.2f} 个百分点</strong>。735 个手勾隐窝中 733 个原标为正常，另外 2 个为轻度增生。这个样本不足以衡量萎缩隐窝的分割精度，且原始 Shan 权重可能见过同源图像。</p>
-<table><thead><tr><th>横切图</th><th>人工勾画</th><th>自动测量</th></tr></thead><tbody>{measurements}</tbody></table>
-<img loading="lazy" alt="专家勾画与模型分割逐像素比较。绿色重叠，紫红色漏分，橙色多分" src="{embed(delivery / "Shan_holdout/crypt_error_detail.png")}">
-<p class="caption">上行为与下行不重叠的候选视野中像素误差居中的一块，下行为漏检面积最大的一块。每一行均展示同一位置，各列依次为原图、人工轮廓和模型误差。Shan 等，OSF s93hw。</p>
-<h3>专门检查萎缩隐窝</h3>
-<p>另取两只带有萎缩标签的小鼠，每次只用其余开发鼠训练一个隐窝模型。在专家划定的黏膜内，模型对 {atrophy["eligible"]} 个萎缩隐窝中的 <strong>{atrophy["at_least_half"]} 个覆盖了至少一半</strong>，有 <strong>{atrophy["zero_overlap"]} 个完全漏掉</strong>。这些漏检都集中在同一只鼠。这个结果只涵盖仍可被专家识别的隐窝。</p>{detail}
-<p>换到 IMPC 相机图后，事先固定的 {ext["selected_mice"]} 只鼠中有 <strong>{ext["raw"]["zero_gland_with_mucosa"]} 张原图未检出隐窝</strong>，隐窝占比与人工上皮分的相关为 ρ = {ext["raw"]["spearman_rho"]:.3f}。软件将零检出或异常黏膜分母标为待复核。</p>
-<h3>换一套模型后，漏检有改善吗？</h3>
-<p>再用 20 只新鼠的横切图检验。原 Shan 网络只有 {source_arm["coverage"]}/20 张能给出隐窝面积；用独立训练的隐窝网络加玻片白点校正，{better["coverage"]}/20 张均检出了隐窝。面积比例与人工上皮损伤评分的秩相关为 ρ = {better["spearman_rho"]:.3f}（按鼠 95% 区间 {better["bootstrap_95_percentile"][0]:.3f} 至 {better["bootstrap_95_percentile"][1]:.3f}）。这些图有逐切片病理分，缺少人工隐窝轮廓，单张绝对面积误差尚未知。研究版可单独运行并查看叠图。</p>{independent_picture}
-<p>为检查这个研究入口真正圈到的位置，又在 Shan 两只保留鼠的三张人工标注图上运行相同软件。原色图端到端隐窝 Dice 为 {mask_check["end_to_end_crypt_dice"]:.3f}，隐窝占比误差为 {mask_check["absolute_error_pp"]:.2f} 个百分点。图中几乎全部人工隐窝标为正常。在 IMPC 示例上，尺标附近的一处玻片背景也被误圈为隐窝。</p>
-<h2>可直接上传的示例</h2><p>想在同一次上传中查看两套输出，可选择<a href="IMPC_crypt_comparison/impc_calibrated.ome.tif">这张已校准的 OME-TIFF</a>，勾选“同时运行探索性隐窝模型”。原生图像来自 20 鼠复测中预先按编号排列的第一只鼠。</p>{"".join(cases)}
-<h2>每组 3 只的统计示例</h2><p>公开的 3 只 DSS 鼠与 3 只 naïve 鼠，平均隐窝占比分别为 {stats["groups"]["DSS"]["mean_pct"]:.2f}% 与 {stats["groups"]["naive"]["mean_pct"]:.2f}%。先在鼠内汇总，以小鼠为独立单位。双侧精确置换 p = {stats["two_group_comparison"]["p_two_sided"]:.2f}。此处展示统计脚本的真实运行结果。</p>
-<p><a href="Statistics_3v3/analysis/statistics/mice.csv">逐鼠 CSV</a> · <a href="Teammate_Python_Modules.zip">队友独立 Python 模块</a> · <a href="Colon_HE_GitHub.zip">完整源码包</a></p>
-<h2>测试结果图</h2><img loading="lazy" alt="主测试上皮评分、混淆矩阵、人工与自动面积和 Shan 相对评分" src="{embed(reports / "performance.png")}">
+</style></head><body><main><header><h1>Mouse colon H&amp;E single-image analysis</h1><p>From one transverse ring, the software outlines the mucosa and crypts and independently estimates the epithelial injury subscore for that section. The images, scores and examples come from public studies.</p></header>
+<p>Of 1,954 downloaded IMPC photographs, 1,916 from 958 mice met the requirements for complete images and original scores. The primary study used 441 mice for training, 139 for validation and 154 for testing. Both sections from each mouse stayed in the same partition. A further 37 mice formed the replication cohort. The expansion used 92 additional training mice, 32 validation mice and 63 test mice. <a href="Scored_photo_index.csv">Download URLs, reference scores and partitions (CSV)</a></p>
+<h2>Epithelial injury grading</h2>{summary_table}
+<p>The continuous score preserves fractional values on the original 0–3 scale. Displayed grades round to integers. Mouse-bootstrap 95% intervals for mean absolute error (MAE) were 0.239–0.298 on the main test and 0.359–0.565 on new dates and litters. In the main test set, the software displayed scores for {availability["n_grades_released"]}/{availability["n_photos"]} images and flagged the others for quality review. {source_3}</p>
+{extra}<div class="note"><strong>Applying the model to a different DSS experiment</strong><p>The IMPC protocol used 1.5% DSS for 7 days, with collection on day 10. The planned CD4-Cre Opa1 KO experiment uses 2.5% DSS for 10 days. Its sections were outside the validation set. Treat their measurements as exploratory and include all flagged and missing results when summarizing by mouse.</p></div>
+<h2>Crypt area as a fraction of mucosal area</h2>
+<p>The following three Shan sections have original expert outlines. The predicted crypt-to-mucosa fraction differed from the manual fraction by a mean absolute <strong>{covers["mouse_macro_mae_pp"]:.2f} percentage points</strong>, with equal weight per mouse. Experts labeled 733 of 735 crypts normal and two mildly hyperplastic. This sample is insufficient to measure atrophic crypt accuracy. The original Shan model may have seen images from this source.</p>
+<table><thead><tr><th>Section</th><th>Manual</th><th>Automated</th></tr></thead><tbody>{measurements}</tbody></table>
+<img loading="lazy" alt="Pixelwise comparison with expert outlines: green shows overlap, magenta shows missed pixels, and orange shows excess predictions." src="{embed(delivery / "Shan_holdout/crypt_error_detail.png")}">
+<p class="caption">The bottom row shows the field with the largest missed area. The top row shows a field with median pixel error among nonoverlapping candidate fields. Within each row, the three columns show the original tissue, manual outlines and prediction errors at the same location. Shan et al., OSF s93hw.</p>
+<h3>Atrophic crypts</h3>
+<p>For two additional mice with atrophy labels, each crypt model trained on the remaining development mice. Within expert-defined mucosa, it covered at least half the area of <strong>{atrophy["at_least_half"]} of {atrophy["eligible"]} atrophic crypts</strong> and <strong>entirely missed {atrophy["zero_overlap"]}</strong>. All complete misses came from one mouse. Only crypts identifiable by an expert could enter this comparison.</p>{detail}
+<p>On native IMPC camera images from {ext["selected_mice"]} prespecified mice, the model <strong>detected no crypts in {ext["raw"]["zero_gland_with_mucosa"]} images</strong>. Crypt fraction and manual epithelial score had rank correlation ρ = {ext["raw"]["spearman_rho"]:.3f}. The software flags zero detections and abnormal mucosal denominators for review.</p>
+<h3>How often did the independent crypt model return a measurement?</h3>
+<p>In cross sections from 20 additional mice, the original Shan workflow returned a crypt fraction for {source_arm["coverage"]}/20 images. An independent crypt network with glass white-point correction yielded measurements on {better["coverage"]}/20. The rank correlation with the manual epithelial score was ρ = {better["spearman_rho"]:.3f} (mouse-level 95% interval {better["bootstrap_95_percentile"][0]:.3f} to {better["bootstrap_95_percentile"][1]:.3f}). These images have section-level scores but lack manual crypt outlines. Absolute area error on individual sections remains unknown. The experimental workflow provides its own overlay.</p>{independent_picture}
+<p>We also ran that workflow on three manually annotated Shan images from two holdout mice. Native-color end-to-end crypt Dice was {mask_check["end_to_end_crypt_dice"]:.3f} and the crypt fraction MAE was {mask_check["absolute_error_pp"]:.2f} percentage points. Almost all manual outlines were labeled normal. In the IMPC example, one patch of glass near the scale bar was falsely labeled as crypt.</p>
+<h2>Images to try</h2><p>To view both workflows on one image, upload <a href="IMPC_crypt_comparison/impc_calibrated.ome.tif">this calibrated OME-TIFF</a> and enable the experimental crypt model. The source image comes from the first mouse by prespecified ID order in the 20-mouse replication.</p>{"".join(cases)}
+<h2>Statistics example with three mice per group</h2><p>For three public DSS mice and three naïve mice, mean crypt fractions were {stats["groups"]["DSS"]["mean_pct"]:.2f}% and {stats["groups"]["naive"]["mean_pct"]:.2f}%, respectively. We summarized sections within mice and used mice as independent units. The two-sided exact permutation test gave p = {stats["two_group_comparison"]["p_two_sided"]:.2f}. These measurements come from the statistics script applied to the selected animals.</p>
+<p><a href="Statistics_3v3/analysis/statistics/mice.csv">Mouse-level CSV</a> · <a href="Teammate_Python_Modules.zip">Standalone Python modules</a> · <a href="Colon_HE_GitHub.zip">Complete source archive</a></p>
+<h2>Held-out results</h2><img loading="lazy" alt="Main test epithelial scores, confusion matrix, manual and automated crypt fractions, and Shan relative scores." src="{embed(reports / "performance.png")}">
 </main></body></html>'''
     path = delivery / "Analysis_Results.html"
     path.write_text(document, encoding="utf-8")

@@ -1,14 +1,14 @@
-# 公版软件会在什么时候给分
+# When does the released software report a score?
 
-以下检查通过公版入口 `colon_he.analysis.analyze` 运行，使用冻结后的黏膜、隐窝、Shan 和 IMPC 模型。空片、模拟色偏和人为加标记的照片仅用于检验软件行为。 [质量规则](../QC_RELEASE.md) · [模型和规则指纹](../weights/quality_freeze.json)
+We ran these checks through the public `colon_he.analysis.analyze` entry point with the frozen mucosa, crypt, Shan and IMPC models. Blank slides, simulated color casts and artificially marked images were used to test software behavior. [Quality rules](../QC_RELEASE.md) · [Model and rule checksums](../weights/quality_freeze.json)
 
-| 检查图像 | 面积和轮廓 | 公开评分 |
+| Test image | Area measurements and outlines | Reported scores |
 | --- | --- | --- |
-| 纯白玻片、模拟偏红的空玻片、两种带模拟尺标文字的空玻片 | 预检查提示组织纹理不足，没有创建结果目录 | 两个模型均未获得给分机会 |
-| 开发集 016_1 完整结肠环，短边 1,102 µm | 原扫描图中隐窝占黏膜 25.74% | Shan 相对分 z = 0.20 |
-| 同一张 016_1 加模拟相机色偏 | 校正前为 0%，校正后为 26.74% | IMPC 仍给出原量表结果。原始 Shan 分受色偏偏移至 z = 1.35，保留在审计字段 |
-| 有充分纹理的模拟偏色图，亮玻片支持不足 4% | 保留原始测量并标记颜色复核 | 两个公开评分均留空，原始输出可追溯 |
-| 加模拟尺标的 512 µm 局部组织图 | 保留局部掩膜，状态为 `review_partial_field` | 两个整环评分均留空 |
-| 公开小鼠 621 纵切视野，短边 270.60 µm | 图中能检测到组织纹理，但模型未识别到可量化的黏膜分母，占比留空 | 整环评分留空。该视野缺少可用于评估隐窝准确率的人工标注 |
+| White glass, a simulated red-tinted blank slide and two blank slides with simulated scale-bar labels | The precheck found insufficient tissue texture. No results directory was created. | Neither scoring model ran. |
+| Complete colon ring from development image 016_1, short side 1,102 µm | Crypts occupied 25.74% of the predicted mucosa on the original scan. | Shan relative score z = 0.20. |
+| The same 016_1 image with a simulated camera color cast | Crypt area fraction was 0% before correction and 26.74% afterward. | IMPC still returned a score on its original scale. The color cast shifted the raw Shan score to z = 1.35, which remains in the audit fields. |
+| Simulated color-cast image with sufficient texture and less than 4% bright glass support | Raw measurements were retained and the image was flagged for color review. | Both reported scores were empty. Raw outputs remained available for audit. |
+| Partial 512 µm tissue field with a simulated scale bar | The local mask was retained with status `review_partial_field`. | Both whole-ring scores were empty. |
+| Public longitudinal field from mouse 621, short side 270.60 µm | The precheck detected tissue texture. The model found no measurable mucosa denominator, so the fraction was left empty. | Whole-ring scores were empty. The field has no manual annotations for assessing crypt accuracy. |
 
-缺少像素标尺且未勾选假设值、提供负值或非有限数值、以及提供严重偏离原文件标定的数值，都会阻止发布。每种失败情形都检查了没有残留的结果目录。软件用图像尺寸筛查局部视野，组织方向仍需依据取材记录和原图确认。 [621 原始资料](https://doi.org/10.25452/figshare.plus.20425416.v1)
+The software also withholds results when pixel calibration is missing and the user has not selected an assumed value, when calibration is negative or nonfinite, or when it substantially conflicts with calibration recorded in the original file. We checked that no results directory remained in each of these failure cases. The software uses image dimensions to screen for partial fields. Confirm section orientation from the sampling records and the source image. [Original mouse 621 data](https://doi.org/10.25452/figshare.plus.20425416.v1)

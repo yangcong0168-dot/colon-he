@@ -1,33 +1,33 @@
-{% extends "base.html" %}{% block title %}分析结果{% endblock %}
+{% extends "base.html" %}{% block title %}Analysis results{% endblock %}
 {% block body %}
-<div class="topline"><div><h1>隐窝分析结果</h1><p class="intro">{{ data.input_name }}</p></div><a href="{{ url_for('home') }}">分析下一张</a></div>
+<div class="topline"><div><h1>Crypt analysis results</h1><p class="intro">{{ data.input_name }}</p></div><a href="{{ url_for('home') }}">Analyze another image</a></div>
 {% if data.qc_flags %}<ul class="checks">{% for flag in data.qc_flags if not (flag == 'no_detected_crypts' and 'review_no_detected_crypts' in data.qc_flags) %}<li>{{ flags.get(flag, flag) }}</li>{% endfor %}</ul>{% endif %}
 <section class="metrics">
  {% set area_review = data.measurement_status in ('review_color_cast', 'review_mucosa_extent', 'review_no_detected_crypts') or (data.crypt_area_pct is none and data.unreviewed_crypt_area_pct is defined) %}
- <div><h2>{% if data.measurement_status == 'review_partial_field' %}局部视野隐窝占比{% else %}黏膜内隐窝面积占比{% endif %}</h2><strong>{% if area_review %}待复核{% else %}{{ '%.1f%%'|format(data.crypt_area_pct) if data.crypt_area_pct is not none else '无法测量' }}{% endif %}</strong></div>
- <div><h2>隐窝面积 / 黏膜面积{% if data.scale_source == 'assumed_profile' %}（假设校准）{% endif %}</h2>{% if area_review %}<strong class="small">待复核</strong>{% else %}<strong class="small">{{ '%.3f / %.3f'|format(data.crypt_area_mm2, data.mucosa_area_mm2) }}</strong><span> mm²</span>{% endif %}</div>
+ <div><h2>{% if data.measurement_status == 'review_partial_field' %}Crypt area fraction in this field{% else %}Crypt area fraction in mucosa{% endif %}</h2><strong>{% if area_review %}Needs review{% else %}{{ '%.1f%%'|format(data.crypt_area_pct) if data.crypt_area_pct is not none else 'Unavailable' }}{% endif %}</strong></div>
+ <div><h2>Crypt area / mucosal area{% if data.scale_source == 'assumed_profile' %} (assumed scale){% endif %}</h2>{% if area_review %}<strong class="small">Needs review</strong>{% else %}<strong class="small">{{ '%.3f / %.3f'|format(data.crypt_area_mm2, data.mucosa_area_mm2) }}</strong><span> mm²</span>{% endif %}</div>
  {% if data.impc_epithelial_injury is defined and data.impc_epithelial_injury.grade is not none %}
- <div><h2>IMPC 上皮损伤估计</h2><strong>{{ data.impc_epithelial_injury.grade }} / 3</strong>
- <span>连续估计 {{ '%.2f'|format(data.impc_epithelial_injury.score) }}</span></div>
- {% else %}<div><h2>探索性上皮损伤分级</h2><strong>{{ bands.get(data.injury.band, '无法分级') }}</strong>
+ <div><h2>IMPC epithelial injury estimate</h2><strong>{{ data.impc_epithelial_injury.grade }} / 3</strong>
+ <span>Continuous estimate {{ '%.2f'|format(data.impc_epithelial_injury.score) }}</span></div>
+ {% else %}<div><h2>Exploratory epithelial injury grade</h2><strong>{{ bands.get(data.injury.band, 'Unavailable') }}</strong>
  {% if data.injury.band and data.injury.score_z is not none %}<span> z = {{ '%.2f'|format(data.injury.score_z) }}</span>{% endif %}</div>
  {% endif %}
 </section>
-<figure><img alt="左侧为原图，右侧为青色黏膜轮廓及金色隐窝的叠图" src="{{ url_for('download',key=key,name='overlay.png') }}">
-<figcaption>左侧为原图，右侧的青色轮廓表示预测黏膜，金色表示黏膜内预测的隐窝。</figcaption></figure>
+<figure><img alt="Original image next to an overlay with a teal mucosal outline and gold crypts" src="{{ url_for('download',key=key,name='overlay.png') }}">
+<figcaption>The original image is on the left. On the right, teal outlines the predicted mucosa and gold marks predicted crypts within it.</figcaption></figure>
 {% if has_detail %}
 <details class="detail-view" id="detail-view">
- <summary>放大检查隐窝与黏膜</summary>
+ <summary>Inspect crypts and mucosa at higher magnification</summary>
  <div class="detail-controls">
-  <label for="detail-zoom">显示倍率 <output for="detail-zoom" id="zoom-value">1×</output>
+  <label for="detail-zoom">Zoom <output for="detail-zoom" id="zoom-value">1×</output>
    <input id="detail-zoom" type="range" min="1" max="3" step="0.25" value="1"></label>
-  <label for="detail-opacity">叠图不透明度 <output for="detail-opacity" id="opacity-value">50%</output>
+  <label for="detail-opacity">Overlay opacity <output for="detail-opacity" id="opacity-value">50%</output>
    <input id="detail-opacity" type="range" min="0" max="100" step="5" value="50"></label>
  </div>
- <p class="detail-hint">调至 0% 可查看原始 H&amp;E。金色为隐窝，青色为黏膜边界。放大后可滚动查看局部。</p>
- <div class="detail-viewport" tabindex="0" role="region" aria-label="可滚动的组织图像">
+ <p class="detail-hint">Set opacity to 0% to see the original H&amp;E. Gold marks crypts and teal outlines the mucosa. Zoom in and scroll to inspect a region.</p>
+ <div class="detail-viewport" tabindex="0" role="region" aria-label="Scrollable tissue image">
   <div class="detail-stage">
-   <img loading="lazy" alt="原始颜色的结肠 H&E" src="{{ url_for('detail_layer', key=key, name='source.jpg') }}">
+   <img loading="lazy" alt="Colon H&amp;E in its original colors" src="{{ url_for('detail_layer', key=key, name='source.jpg') }}">
    <img loading="lazy" class="detail-mask" alt="" src="{{ url_for('detail_layer', key=key, name='labels.png') }}">
   </div>
  </div>
@@ -35,22 +35,22 @@
 <script defer src="{{ url_for('static', filename='detail-view.js') }}"></script>
 {% endif %}
 {% if data.impc_epithelial_injury is defined and data.impc_epithelial_injury.grade is not none %}
-<p>IMPC 使用 0–3 标度记录上皮损伤。此处用一张照片估计{{ data.impc_epithelial_injury.endpoint }}，等级为连续估计四舍五入后的结果。{% if evidence %}在同一来源 {{ evidence.n_mice }} 只独立测试鼠上，单图平均绝对误差为 {{ '%.2f'|format(evidence.single_section_mouse_macro_mae) }} 分。{% endif %}</p>{% endif %}
-<p>Shan 队列相对等级：{{ bands.get(data.injury.band, '无法分级') }}{% if data.injury.band %}（z = {{ '%.2f'|format(data.injury.score_z) }}）{% endif %}。它估计该鼠的平均上皮损伤。较低 &lt; −0.5，中间 −0.5 至 0.5，较高 &gt; 0.5。隐窝漏分和黏膜边界误差都会影响面积占比。</p>
-<a class="download" href="{{ url_for('download',key=key,name='results.zip') }}">{% if research %}下载主分析结果 ZIP{% else %}下载全部结果{% endif %}</a>
-<a class="secondary" href="{{ url_for('download',key=key,name='crypt_components.csv') }}">隐窝连通区域表 CSV</a><a class="secondary" href="{{ url_for('download',key=key,name='summary.json') }}">测量值 JSON</a>
+<p>IMPC records epithelial injury on a 0–3 scale. The model uses this image to estimate {{ data.impc_epithelial_injury.endpoint }}. The displayed grade is the rounded continuous estimate.{% if evidence %} In {{ evidence.n_mice }} held-out mice from the same source, the single-image mean absolute error was {{ '%.2f'|format(evidence.single_section_mouse_macro_mae) }} points.{% endif %}</p>{% endif %}
+<p>The relative grade in the Shan cohort is {{ bands.get(data.injury.band, 'Unavailable') }}{% if data.injury.band %} (z = {{ '%.2f'|format(data.injury.score_z) }}){% endif %}. This score estimates the mouse’s mean epithelial injury. A z score below −0.5 is lower, −0.5 to 0.5 is intermediate, and above 0.5 is higher. Missed crypts and an inaccurate mucosal boundary can affect the measured area fraction.</p>
+<a class="download" href="{{ url_for('download',key=key,name='results.zip') }}">{% if research %}Download main analysis results (ZIP){% else %}Download all results{% endif %}</a>
+<a class="secondary" href="{{ url_for('download',key=key,name='crypt_components.csv') }}">Crypt components (CSV)</a><a class="secondary" href="{{ url_for('download',key=key,name='summary.json') }}">Measurements (JSON)</a>
 {% if research or research_status in ('needs_calibration', 'failed') %}
-<section aria-labelledby="research-heading"><h2 id="research-heading">探索性隐窝分割</h2>
+<section aria-labelledby="research-heading"><h2 id="research-heading">Experimental crypt segmentation</h2>
 {% if research %}
-<p>{% if research.measurement.research_fraction_after_qc is not none %}研究模型估计隐窝占黏膜面积 <strong>{{ '%.2f%%'|format(100 * research.measurement.research_fraction_after_qc) }}</strong>。{% else %}本图研究面积待复核。质控记录见研究 JSON。{% endif %}
-此结果独立于上皮损伤估计和默认实验统计。外部显微照片缺少人工隐窝轮廓验证，请放大叠图核对。</p>
-<details><summary>查看研究叠图</summary>
-<figure><img loading="lazy" alt="原图上的青色黏膜和亮绿色隐窝轮廓" src="{{ url_for('experimental_download',key=key,name='overlay.png') }}"><figcaption>青色为预测黏膜，亮绿色为预测隐窝。</figcaption></figure></details>
-<a class="secondary" href="{{ url_for('experimental_download',key=key,name='overlay.png') }}">打开研究叠图</a>
-<a class="secondary" href="{{ url_for('experimental_download',key=key,name='experimental_mask.png') }}">研究掩膜 PNG</a>
-<a class="secondary" href="{{ url_for('experimental_download',key=key,name='experimental_result.json') }}">研究测量 JSON</a>
-{% elif research_status == 'needs_calibration' %}<p>研究分割需要真实显微标定。请填写这张图原生像素的 µm/px，或上传带 OME 或扫描仪物理标定的文件。上方主分析结果已保存。</p>
-{% else %}<p>研究分割运行失败。上方主分析结果已保存，可以照常下载。</p>{% endif %}
+<p>{% if research.measurement.research_fraction_after_qc is not none %}The experimental model estimates that crypts occupy <strong>{{ '%.2f%%'|format(100 * research.measurement.research_fraction_after_qc) }}</strong> of the predicted mucosal area.{% else %}The experimental area fraction needs review. See the quality checks in the experimental measurements JSON.{% endif %}
+This result is separate from the epithelial injury estimate and the default experiment statistics. Inspect the overlay at higher magnification. Manual crypt outlines are still needed to validate the model on external microscope images.</p>
+<details><summary>View experimental overlay</summary>
+<figure><img loading="lazy" alt="Original image with mucosa outlined in teal and crypts in bright green" src="{{ url_for('experimental_download',key=key,name='overlay.png') }}"><figcaption>Teal outlines predicted mucosa and bright green outlines predicted crypts.</figcaption></figure></details>
+<a class="secondary" href="{{ url_for('experimental_download',key=key,name='overlay.png') }}">Open experimental overlay</a>
+<a class="secondary" href="{{ url_for('experimental_download',key=key,name='experimental_mask.png') }}">Experimental mask (PNG)</a>
+<a class="secondary" href="{{ url_for('experimental_download',key=key,name='experimental_result.json') }}">Experimental measurements (JSON)</a>
+{% elif research_status == 'needs_calibration' %}<p>Experimental segmentation requires microscope calibration. Enter the native pixel size in µm/px or upload a file with OME or scanner calibration metadata. The main analysis results above have been saved.</p>
+{% else %}<p>Experimental segmentation failed. The main analysis results above were saved and are available to download.</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

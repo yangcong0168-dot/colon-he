@@ -70,7 +70,7 @@ def _slide_preview(path, mpp, fallback):
 def _preview(path, mpp, fallback):
     suffix = path.suffix.lower()
     if suffix not in image_input.FORMATS:
-        raise ValueError("请使用 PNG、JPEG、TIFF、SVS 或 NDPI 格式的彩色 H&E 图像。")
+        raise ValueError("Use a color H&E image in PNG, JPEG, TIFF, SVS or NDPI format.")
     if suffix in {".svs", ".ndpi"}:
         return _slide_preview(path, mpp, fallback)
     with Image.open(path) as im:
@@ -82,12 +82,12 @@ def _preview(path, mpp, fallback):
                     pyramid = len(tf.series) == 1 and len(tf.series[0].levels) > 1
                 if pyramid:
                     return _slide_preview(path, mpp, fallback)
-            raise ValueError("请导出一个彩色组织层面；当前图像包含多帧。")
+            raise ValueError("This file contains multiple frames. Export one color section.")
         if im.mode not in {"RGB", "RGBA"}:
-            raise ValueError("需要彩色明场 H&E 图像。")
+            raise ValueError("A color brightfield H&E image is required.")
         if im.width * im.height > image_input.MAX_RASTER_PIXELS:
             raise ValueError(
-                "平面图像过大，请导出单个带标尺的结肠环，或使用金字塔切片。"
+                "The raster image is too large. Export a single calibrated colon ring or use a pyramidal slide."
             )
         mx, my, _ = image_input._scale(
             image_input._raster_calibration(im), mpp, fallback
@@ -206,21 +206,21 @@ def preflight(path, mpp=None, fallback_mpp=None):
     except ValueError as err:
         message = str(err)
         if "field is smaller" in message.lower():
-            raise ValueError(f"视野范围小于模型所需的最小范围。{message}") from err
+            raise ValueError(f"The field is too small for the model. {message}") from err
         if "field exceeds" in message.lower():
-            raise ValueError(f"分析视野过大，请选取单个结肠环。{message}") from err
+            raise ValueError(f"The field is too large. Select a single colon ring. {message}") from err
         if any(
             word in message.lower()
             for word in ("scale", "pixel size", "calibration", "pixel scale")
         ):
             raise ValueError(
-                f"请检查图像物理标尺（µm/px）及文件内嵌标定。{message}"
+                f"Check the source pixel size (µm/px) and the embedded calibration. {message}"
             ) from err
         raise
     evidence = tissue_evidence(preview)
     if not evidence["sufficient"]:
         raise InsufficientImage(
-            "图像近似均匀，或可见的染色组织纹理太少，无法进行可靠分析。请上传清晰的 H&E 结肠切片。"
+            "Too little stained tissue texture is visible for reliable analysis. Upload a clear H&E image of a colon section."
         )
     return evidence
 
@@ -231,7 +231,7 @@ def analyze(
     """Release measurements only after score-independent image and acquisition checks."""
     path, destination = Path(path), Path(destination)
     if destination.exists():
-        raise ValueError("输出文件夹已存在，请选择新的结果目录。")
+        raise ValueError("The output directory already exists. Choose a new results directory.")
     initial_stat = path.stat()
     evidence = preflight(path, mpp, fallback_mpp)
     current_stat = path.stat()
@@ -246,7 +246,7 @@ def analyze(
         current_stat.st_size,
         current_stat.st_mtime_ns,
     ):
-        raise ValueError("图像在质量检查期间发生变化，请选用稳定的原始文件。")
+        raise ValueError("The image changed during quality checks. Select a stable source file.")
     with path.open("rb") as source:
         source_hash = hashlib.file_digest(source, "sha256").hexdigest()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -261,7 +261,7 @@ def analyze(
             display_name=display_name,
         )
         if result["input_sha256"] != source_hash:
-            raise ValueError("图像在分析期间发生变化，请从稳定的原始文件重新开始。")
+            raise ValueError("The image changed during analysis. Restart with a stable source file.")
         quality = {
             "version": VERSION,
             "precheck": evidence,
@@ -276,6 +276,6 @@ def analyze(
             json.dumps(result, indent=2, allow_nan=False), encoding="utf-8"
         )
         if destination.exists():
-            raise ValueError("输出目录在分析时已被创建，请选择新的结果目录。")
+            raise ValueError("The output directory was created during analysis. Choose a new results directory.")
         stage.rename(destination)
     return result

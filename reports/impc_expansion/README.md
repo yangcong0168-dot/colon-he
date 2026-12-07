@@ -1,14 +1,14 @@
-# 增加有原始上皮评分的小鼠后，模型是否改善
+# Does adding mice with original epithelial scores improve prediction?
 
-在 2026-12-07T06:34:43.771647+00:00（UTC）锁定 192 只此前未入组的小鼠及每鼠两张照片。每只鼠来自不同的窝别，与前两批评分队列的小鼠及窝别均无重叠。另有 1 只追加训练鼠和 1 只追加测试鼠各有同窝动物用于早先的相机试验，早先试验使用图像进行光照检查。实验日期允许重叠。预分配为追加训练 96 只、验证 32 只、测试 64 只。按原始图像格式和像素核查后，188/192 只通过成像质控。仅纳入有完整来源评分的动物，未替补。
+At 2026-12-07T06:34:43.771647+00:00 (UTC) we locked 192 previously unused mice with two photographs per animal. Each came from a distinct litter, and the mice and litters were separate from the two earlier scored cohorts. One added training mouse and one added test mouse each had a littermate whose images were used in an earlier camera illumination check. Experimental dates could overlap. We allocated 96 additional mice to training, 32 to validation and 64 to testing. After checks of native formats and pixel data, 188/192 mice passed imaging quality control. We included only animals with complete source scores and made no replacements.
 
-原模型已用 580 只开发鼠拟合。扩充模型使用相同图像特征和固定岭回归系数，增加 92 只、184 张的原始逐切片评分，合计 672 只。于 2026-12-07T06:50:06.173669+00:00（UTC）锁定模型，再于 2026-12-07T06:50:06.584599+00:00（UTC）锁定两套模型在新验证与新测试鼠上的预测，之后读取这两组原始评分。没有按这次测试结果切换默认模型。
+The original model was fitted on 580 development mice. The expanded model used the same image features and fixed ridge penalty, adding the original section-level scores for 92 mice and 184 sections, for 672 mice in total. We locked the model at 2026-12-07T06:50:06.173669+00:00 (UTC) and locked both models' predictions for new validation and test mice at 2026-12-07T06:50:06.584599+00:00 (UTC) before opening their reference scores. The original model remains the default.
 
-| 队列 | 小鼠 / 切片 | 原模型 MAE / 3 | 扩充模型 MAE / 3 | 配对变化及鼠级 95% 区间 | 原模型 / 扩充模型整数一致率 |
+| Cohort | Mice / sections | Original MAE / 3 | Expanded MAE / 3 | Paired change (mouse-level 95% interval) | Rounded agreement, original / expanded |
 |---|---:|---:|---:|---|---:|
-| 新验证 | 32 / 64 | 0.264 | 0.263 | -0.001（-0.020 至 +0.018） | 70.3% / 73.4% |
-| 新测试 | 63 / 126 | 0.316 | 0.312 | -0.004（-0.018 至 +0.010） | 65.1% / 68.3% |
+| New validation | 32 / 64 | 0.264 | 0.263 | -0.001 (-0.020 to +0.018) | 70.3% / 73.4% |
+| New test | 63 / 126 | 0.316 | 0.312 | -0.004 (-0.018 to +0.010) | 65.1% / 68.3% |
 
-MAE 先在每只鼠的两张切片上求均值，再在鼠之间平均。配对变化以扩充减原模型，负值表示误差更小。差值使用 10,000 次按鼠的配对 bootstrap。两种模型的单独置信区间来自 5,000 次按鼠抽样。这些动物仍来自同一数据中心。
+MAE averages the two sections within each mouse, then averages across mice. The paired change is expanded minus original MAE, so a negative value indicates a reduction in error. The difference uses 10,000 paired mouse-level bootstrap samples. Individual model intervals use 5,000 mouse-level samples. All animals came from the same center.
 
-[锁定样本与分组](cohort_lock.csv) · [逐图真实分与预测](sections.csv) · [完整指标](results.json) · [成像排除](media_decisions.csv)
+[Locked cohort and assignments](cohort_lock.csv) · [Reference scores and predictions per image](sections.csv) · [Full metrics](results.json) · [Imaging exclusions](media_decisions.csv)

@@ -1,27 +1,27 @@
-# 隐窝面积占比能否反映结肠上皮损伤
+# Does crypt area fraction track colonic epithelial injury?
 
-在 Shan 小鼠结肠 H&E 数据中，模型测到的隐窝面积越少，上皮损伤通常越重。迁移到独立的 IMPC 显微照片后，这一关系未得到验证。尤其在 IMPC 原色照片中，16 张有 13 张的模型输出是零隐窝像素。把这种输出直接解释为隐窝完全消失，会影响实验结论。
+In Shan’s mouse colon H&E images, a smaller predicted crypt area fraction generally accompanied more severe epithelial injury. The association did not replicate in independent IMPC micrographs. On 13 of 16 original-color IMPC images the model returned zero crypt pixels. Such a result alone cannot establish complete crypt loss.
 
-## Shan 数据
+## Shan data
 
-每只鼠按预先固定的文件名排序取一张切片。用预测黏膜内的隐窝像素数除以预测黏膜像素数。12 只训练鼠得到回归式 **预测上皮变化 z = 2.027 − 6.260 × 面积比例**。参考值来自论文 Fig. 9b 标有鼠号的上皮变化热图，对应同鼠多张切片的汇总，单位是该研究队列的标准化 z。面积比例以 0–1 代入。 [数据与计算方法](../SHAN_DATA.md) · [论文 Fig. 9](https://doi.org/10.1371/journal.pone.0252429.g009)
+We selected one section per mouse using a prespecified filename order. The crypt area fraction was the number of predicted crypt pixels within predicted mucosa divided by the number of predicted mucosa pixels. The fit to 12 training mice gave **predicted epithelial change z = 2.027 − 6.260 × area fraction**, with the fraction expressed on a 0–1 scale. The reference was the animal-level epithelial change z score for each mouse labeled in the heatmap in Fig. 9b of the original paper. That score summarizes several sections per mouse and was standardized within the original study cohort. [Data and calculations](../SHAN_DATA.md) · [Original Fig. 9](https://doi.org/10.1371/journal.pone.0252429.g009)
 
-| 每鼠一张切片 | 面积比例与参考损伤的 Spearman ρ | 平均绝对误差，z | 训练鼠中位数参照误差，z | 三档一致 |
+| One section per mouse | Spearman ρ, area fraction vs. reference injury | Mean absolute error (z) | Error using the training-mouse median (z) | Three-grade agreement |
 |---|---:|---:|---:|---:|
-| 验证，4 鼠 | −0.60 | 0.694 | 0.757 | 2/4 |
-| 保留测试，5 鼠 | −0.89 | 0.217 | 1.446 | 5/5 |
+| Validation, 4 mice | −0.60 | 0.694 | 0.757 | 2/4 |
+| Held-out test, 5 mice | −0.89 | 0.217 | 1.446 | 5/5 |
 
-5 只测试鼠中有 4 只低档、1 只高档，中间档没有样本。单鼠最大误差达 0.804 z，且该鼠预测与参考仍同档。原始 gland U-Net 来自提供这些切片的研究，因此不能用表中结果证明外部切片的分割精度。 [验证逐鼠结果](area_first_val_mice.csv) · [测试逐鼠结果](area_first_test_mice.csv)
+Four test mice had a low reference grade and one had a high grade. None had an intermediate grade. The largest individual error was 0.804 z, even though the predicted and reference grades agreed for that mouse. The original gland U-Net came from the study that supplied these sections, so these data cannot establish segmentation accuracy on external sections. [Validation results by mouse](area_first_val_mice.csv) · [Test results by mouse](area_first_test_mice.csv)
 
-## 独立 IMPC 照片
+## Independent IMPC micrographs
 
-在已锁定测试集内，153 只鼠满足 section 1 图像质控及尺标条件。按预注册顺序选择前 16 只，每只一张照片，来自 16 个不同窝。每张照片的 200 µm 尺标均为 342 个原始像素，约 0.585 µm/像素。按图像头记录的 1∶1 像素比例换算两轴，重采样到 0.5 µm/像素，并排除印有尺标的区域。所有图像测完后才关联同一鼠、同一 section 的官方上皮评分。 [预注册方案](../IMPC_AREA_PROTOCOL.md) · [IMPC 评分项目](https://web.mousephenotype.org/impress/pdf?procID=235)
+In the locked test set, 153 mice met the image quality and scale-bar criteria for section 1. We selected the first 16 in the preregistered order, one photo per mouse from 16 different litters. The 200 µm scale bar spanned 342 native pixels in every photo, or approximately 0.585 µm/pixel. We calibrated both axes using the 1:1 pixel aspect ratio recorded in the image header, resampled to 0.5 µm/pixel, and excluded the printed scale-bar region. We linked the official epithelial score for the same mouse and section only after measuring every image. [Preregistered protocol](../IMPC_AREA_PROTOCOL.md) · [IMPC scoring procedure](https://web.mousephenotype.org/impress/pdf?procID=235)
 
-| 固定方法 | 可配对动物 | 可配对照片中预测零隐窝 | 面积比例与上皮评分的 Spearman ρ | 95% 动物 bootstrap 区间 |
+| Fixed method | Mice with paired results | Paired photos with zero predicted crypt pixels | Spearman ρ, area fraction vs. epithelial score | 95% mouse bootstrap interval |
 |---|---:|---:|---:|---:|
-| 原色 H&E | 16 | 13/16 | −0.072 | −0.461 至 +0.372 |
-| 固定相机校色策略 | 15 | 12/15 | −0.090 | −0.510 至 +0.396 |
+| Original-color H&E | 16 | 13/16 | −0.072 | −0.461 to +0.372 |
+| Fixed camera color policy | 15 | 12/15 | −0.090 | −0.510 to +0.396 |
 
-校色策略原样通过 13 张，校正 2 张，有 1 张因颜色需人工复核而未进入校色臂相关分析。16 张均有非空黏膜预测，均有上皮参考分数。原色模型将全帧面积的中位数 98.6% 判为了黏膜。两臂的相关系数都接近零，且区间跨过零。两臂各进行了 10,000 次按鼠有放回抽样，其中分别有 324 和 332 次因重抽后变量恒定，无法定义秩相关。该数据没有像素级人工隐窝真值，无法用它计算分割准确率。 [全部逐图测量](impc_area_sections.csv) · [统计输出](impc_area_association.json)
+The color policy passed 13 photos without correction and corrected two. One required color review and was excluded from that arm’s correlation analysis. All 16 had a nonempty predicted mucosa mask and an epithelial reference score. The original-color model classified a median of 98.6% of the entire frame as mucosa. Both correlations were close to zero and both intervals included zero. Of 10,000 mouse-level bootstrap samples per arm, 324 and 332, respectively, had a constant variable and an undefined rank correlation. Pixel-level reference crypt masks were unavailable, so segmentation accuracy could not be calculated. [Measurements by image](impc_area_sections.csv) · [Statistical output](impc_area_association.json)
 
-**事后结构质控。** 使用未涂去尺标的同 16 张原图，按发布版正常推理的相机决策与黏膜模型，独立检查“黏膜几乎铺满全帧，同时又有足量亮玻片”的规则。16 张均通过组织图像预检，9 张触发黏膜范围复核，7 张通过该项检查。9 张触发者全部是主分析中预测零隐窝的照片，还有 4 张零隐窝照片未触发这条范围规则。该审计保留上表的原始样本数与相关系数。后续增加的零隐窝复核规则受此批数据启发，其独立性应在其他动物上评估。 [范围规则逐图审计](impc_area_posthoc_extent.csv) · [审计汇总](impc_area_posthoc_extent.json)
+**Post hoc structural quality check.** We used the same 16 original images with their scale bars intact. Applying the released camera policy and mucosa model, we separately checked whether predicted mucosa covered almost the entire frame despite substantial bright slide glass. All 16 passed the tissue precheck. Nine triggered mucosal extent review and seven passed. All nine flagged photos had zero predicted crypt pixels in the primary analysis. Four other zero-detection photos passed the extent check. The table retains the original sample counts and correlations. This cohort informed the later zero-crypt review rule, which requires evaluation on other animals. [Extent audit by image](impc_area_posthoc_extent.csv) · [Audit summary](impc_area_posthoc_extent.json)

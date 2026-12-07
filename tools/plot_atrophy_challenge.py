@@ -113,16 +113,15 @@ def dashed_target(rgb, target):
 
 def getfont(size, bold=False):
     candidates = [
-        Path("C:/Windows/Fonts") / ("msyhbd.ttc" if bold else "msyh.ttc"),
-        Path("/usr/share/fonts/opentype/noto")
-        / ("NotoSansCJK-Bold.ttc" if bold else "NotoSansCJK-Regular.ttc"),
-        Path("/System/Library/Fonts/PingFang.ttc"),
+        Path("C:/Windows/Fonts") / ("arialbd.ttf" if bold else "arial.ttf"),
+        Path("/usr/share/fonts/truetype/dejavu")
+        / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"),
+        Path("/System/Library/Fonts/Supplemental")
+        / ("Arial Bold.ttf" if bold else "Arial.ttf"),
     ]
     path = next((p for p in candidates if p.is_file()), None)
     if path is None:
-        raise FileNotFoundError(
-            "A CJK font (Microsoft YaHei, Noto Sans CJK or PingFang) is required."
-        )
+        return ImageFont.load_default(size=size)
     return ImageFont.truetype(str(path), size)
 
 
@@ -133,23 +132,26 @@ def render(examples):
     ink = (25, 41, 51)
     muted = (66, 83, 90)
     draw.text(
-        (38, 20), "重度萎缩隐窝的人工与模型对照", font=getfont(36, True), fill=ink
+        (38, 20),
+        "Severely atrophic crypts: manual outlines and model predictions",
+        font=getfont(36, True),
+        fill=ink,
     )
     draw.text(
         (38, 77),
-        "三行均为作者标注的重度萎缩隐窝。每行三列展示同一处 128 × 128 µm 组织。",
+        "Each row shows one expert-labeled severely atrophic crypt. All three columns show the same 128 × 128 µm field.",
         font=getfont(23),
         fill=muted,
     )
     draw.line((40, 139, 74, 139), fill=BLUE, width=5)
-    draw.text((83, 122), "人工目标", font=getfont(22), fill=ink)
+    draw.text((83, 122), "Manual target", font=getfont(22), fill=ink)
     draw.line((255, 139, 289, 139), fill=ORANGE, width=5)
-    draw.text((299, 122), "模型预测的所有隐窝", font=getfont(22), fill=ink)
+    draw.text((299, 122), "All predicted crypts", font=getfont(22), fill=ink)
     for xx in range(625, 672, 13):
         draw.line((xx, 139, xx + 7, 139), fill=BLUE, width=3)
-    draw.text((683, 122), "人工目标在模型图中的位置", font=getfont(22), fill=ink)
+    draw.text((683, 122), "Manual target on the prediction", font=getfont(22), fill=ink)
     for x, title in zip(
-        X, ("H&E 原图", "人工勾画的目标隐窝", "留出整只鼠后的模型结果")
+        X, ("Original H&E", "Manually outlined target", "Held-out mouse prediction")
     ):
         draw.text((x, 168), title, font=getfont(23, True), fill=ink)
     raw_checks = []
@@ -160,11 +162,11 @@ def render(examples):
         section = r["sample_id"].rsplit("_", 1)[1]
         draw.text(
             (38, y),
-            f"鼠 {r['mouse_id']}  ·  切面 {section}  ·  轮廓 {r['polygon_id']}",
+            f"Mouse {r['mouse_id']}  ·  section {section}  ·  outline {r['polygon_id']}",
             font=getfont(24, True),
             fill=ink,
         )
-        text = f"目标内覆盖 {overlap:,} / {manual_n:,} 像素  ({100 * overlap / manual_n:.1f}%)"
+        text = f"Target covered: {overlap:,} / {manual_n:,} pixels  ({100 * overlap / manual_n:.1f}%)"
         draw.text((1182, y + 2), text, font=getfont(22, True), fill=ink, anchor="ra")
         panel_y = y + 39
         images = (
@@ -197,13 +199,13 @@ def render(examples):
     footer = 208 + 3 * row_h + 5
     draw.text(
         (38, footer),
-        "模型仅在人工黏膜内评估。例图按既定条件选取。完整统计包含 149 个萎缩隐窝。",
+        "Evaluation used manual mucosa. Images were selected by prespecified criteria from 149 atrophic crypts.",
         font=getfont(20),
         fill=muted,
     )
     draw.text(
         (38, footer + 31),
-        "组织图像与人工标注来自 Shan 等，PLOS ONE 2021  ·  doi.org/10.1371/journal.pone.0252429",
+        "Tissue images and annotations: Shan et al., PLOS ONE (2021)  ·  doi.org/10.1371/journal.pone.0252429",
         font=getfont(18),
         fill=muted,
     )

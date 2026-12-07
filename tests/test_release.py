@@ -64,6 +64,7 @@ class StructuralReview(unittest.TestCase):
     def private_result(path, stage, **options):
         stage.mkdir(mode=0o700)
         record = result()
+        record["impc_epithelial_injury"]["endpoint"] = "同鼠同张切片的上皮评分"
         record["input_sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
         (stage / "summary.json").write_text(json.dumps(record))
         (stage / "crypt_mask.png").write_bytes(b"unchanged artifact bytes")
@@ -84,7 +85,7 @@ class StructuralReview(unittest.TestCase):
                 release.analysis, "analyze", side_effect=self.private_result
             ):
                 record = release.analyze(source, dest, mpp=0.5)
-                with self.assertRaisesRegex(ValueError, "已存在"):
+                with self.assertRaisesRegex(ValueError, "already exists"):
                     release.analyze(source, dest)
                 with (
                     patch.object(
@@ -104,6 +105,10 @@ class StructuralReview(unittest.TestCase):
                 (dest / "nested" / "coords.csv").read_bytes(), b"x,y\n1,2\n"
             )
             self.assertEqual(json.loads((dest / "summary.json").read_text()), record)
+            self.assertEqual(
+                record["impc_epithelial_injury"]["endpoint"],
+                "the epithelial score for this section of the same mouse",
+            )
             self.assertEqual(
                 stat.S_IMODE(dest.stat().st_mode),
                 stat.S_IMODE(reference.stat().st_mode),

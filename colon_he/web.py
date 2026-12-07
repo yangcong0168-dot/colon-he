@@ -22,7 +22,7 @@ from PIL.Image import DecompressionBombError
 from .detail_view import LAYER_FILES, write_detail_layers
 from .glands import ROOT
 from .image_input import FORMATS
-from .release import analyze
+from .release import analyze, translate_endpoint_labels
 
 RESULT_FILES = (
     "overlay.png",
@@ -47,20 +47,20 @@ def _run_experimental(source, destination, mpp, display_name):
     if result.returncode:
         raise RuntimeError(f"Experimental segmentation exited with code {result.returncode}.")
     return "complete"
-BANDS = {"lower": "较低", "intermediate": "中间", "higher": "较高"}
+BANDS = {"lower": "Lower", "intermediate": "Intermediate", "higher": "Higher"}
 FLAGS = {
-    "review_no_detected_crypts": "黏膜内未检出隐窝。请在放大图核实隐窝是否真的消失，本次面积结果待复核。",
-    "review_mucosa_extent": "预测黏膜覆盖了大片可见的玻片背景，面积分母不可靠。本图隐窝占比待复核，原始掩膜仍可下载。",
-    "partial_field_below_800um": "按当前比例尺，该图短边不足 800 µm。保留局部隐窝分析，完整肠环分级需更大视野。",
-    "raw_shan_grade_color_sensitive": "Shan 相对分来自原图，明显偏色时该分数可能变化很大。请优先参看经白背景校正训练的 IMPC 上皮分项。",
-    "camera_illumination_corrected": "检测到显微照片的玻片背景偏色，已自动进行白平衡再测量隐窝。叠图保留原图颜色。",
-    "strong_color_cast_review": "照片出现明显偏色且不满足自动校正条件。请核对玻片背景与叠图，本次面积单独标记复核。",
-    "assumed_scale": "本次采用你选择的 0.5 µm/px 假设，面积和模型输出都依赖此校准。",
-    "coarse_source_resolution": "源图分辨率低于训练图。放大不能恢复隐窝细节，请核对叠图。",
-    "no_detected_mucosa": "模型未识别到黏膜，本次无法计算隐窝面积占比。损伤模型独立从图像估计分级。",
-    "no_detected_crypts": "在预测黏膜内未识别到隐窝。请用叠图区分漏检与组织缺失。",
-    "mucosa_on_image_edge": "黏膜延伸到图像边缘，请核对肠环是否完整。",
-    "insufficient_tissue_for_grade": "含组织的视野不足，无法估计上皮损伤分级。",
+    "review_no_detected_crypts": "No crypts were detected in the predicted mucosa. Inspect the magnified image for missed crypts before interpreting the area.",
+    "review_mucosa_extent": "The mucosa mask covers a large area of visible glass. Download the raw masks and check the mucosal boundary before interpreting the crypt area fraction.",
+    "partial_field_below_800um": "At the current scale, the shorter side is under 800 µm. The crypt measurement covers this field only. Whole-ring grading requires a larger field.",
+    "raw_shan_grade_color_sensitive": "The Shan relative score uses original image colors and is sensitive to a strong color cast. For these images, refer to the IMPC epithelial estimate, trained with glass-background correction.",
+    "camera_illumination_corrected": "The glass background showed a color cast. The software white-balanced the image before measuring crypts. The overlay uses the original image colors.",
+    "strong_color_cast_review": "This image has a strong color cast that could not be corrected automatically. Check the glass background and overlay before interpreting the area.",
+    "assumed_scale": "This preview uses the selected assumption of 0.5 µm/px. Areas and model estimates depend on that scale.",
+    "coarse_source_resolution": "The source resolution is lower than the training resolution. Check the overlay for crypt detail lost at acquisition.",
+    "no_detected_mucosa": "The model detected no mucosa, so the crypt area fraction is unavailable. A separate model estimates the injury grade from the image.",
+    "no_detected_crypts": "No crypts were detected in the predicted mucosa. Use the overlay to check for missed crypts or tissue loss.",
+    "mucosa_on_image_edge": "The mucosa reaches the image edge. Check that the full ring is visible.",
+    "insufficient_tissue_for_grade": "Too little tissue is visible to estimate an epithelial injury grade.",
 }
 
 
@@ -88,24 +88,24 @@ def create_app(output_dir=None, analyzer=analyze):
     @app.errorhandler(413)
     def too_large(_):
         return render_template(
-            "index.html", error="文件超过 500 MB。请导出单个带校准的横切肠环。"
+            "index.html", error="The file exceeds 500 MB. Export one calibrated transverse colon ring."
         ), 413
 
     @app.post("/analyze")
     def upload():
         image = request.files.get("image")
         if image is None or not image.filename:
-            return render_template("index.html", error="请选择一张彩色 H&E 图像。"), 400
+            return render_template("index.html", error="Select a color H&E image."), 400
         # Browsers can send a Windows-style fake path. Keep only the displayed basename.
         basename = image.filename.replace(chr(92), "/").rsplit("/", 1)[-1]
         ext = Path(basename).suffix.lower()
         if ext not in FORMATS:
             return render_template(
-                "index.html", error="请选择 PNG、JPEG、TIFF、SVS 或 NDPI 文件。"
+                "index.html", error="Select a PNG, JPEG, TIFF, SVS or NDPI file."
             ), 400
         if not gate.acquire(blocking=False):
             return render_template(
-                "index.html", error="正在分析另一张切片，请待其完成后再提交。"
+                "index.html", error="Another section is being analyzed. Submit this image when that analysis is complete."
             ), 409
         try:
             calibration = request.form.get("mpp", "").strip()
@@ -172,6 +172,7 @@ def create_app(output_dir=None, analyzer=analyze):
     def result(key):
         location = directory(key)
         data = json.loads((location / "summary.json").read_text(encoding="utf-8"))
+        translate_endpoint_labels(data)
         research_status = request.args.get("experimental")
         research = None
         try:
