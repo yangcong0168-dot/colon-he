@@ -1,4 +1,4 @@
-"""Cross-check the shipped cohort assignments and headline metrics using only the Python standard library."""
+"""Cross-check published cohort assignments and metrics with Python."""
 
 from collections import defaultdict
 import csv
@@ -11,20 +11,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def records(path):
+    """Read a shipped CSV relative to the repository root."""
     with (ROOT / path).open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def load(path):
+    """Read a shipped JSON result relative to the repository root."""
     return json.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
 def confirm(ok, message):
+    """Raise a reproducibility error when a published claim fails its check."""
     if not ok:
         raise ValueError(message)
 
 
 def same(a, b):
+    """Check two published numeric values within rounding tolerance."""
     confirm(
         math.isclose(a, b, abs_tol=1e-10, rel_tol=1e-10),
         f"Published numeric values disagree: {a} and {b}",
@@ -32,11 +36,14 @@ def same(a, b):
 
 
 def paired_metric(rows, animal, ref, pred):
+    """Compute mouse-weighted errors, grade agreement, and confusion counts."""
     per_mouse = defaultdict(list)
     matrix = [[0] * 4 for _ in range(4)]
     for row in rows:
         a, b = float(row[ref]), float(row[pred])
-        confirm(0 <= a <= 3 and 0 <= b <= 3, "Out-of-range source or prediction")
+        confirm(
+            0 <= a <= 3 and 0 <= b <= 3, "Out-of-range source or prediction"
+        )
         k, j = math.floor(a + 0.5), math.floor(b + 0.5)
         matrix[k][j] += 1
         per_mouse[row[animal]].append((abs(a - b), k == j))
@@ -49,6 +56,7 @@ def paired_metric(rows, animal, ref, pred):
 
 
 def main():
+    """Recalculate headline counts and metrics from the shipped tables."""
     source = records("manifests/impc_numbered_sections.csv")
     by_mouse = defaultdict(set)
     for row in source:
@@ -72,9 +80,13 @@ def main():
     )
     for r in primary:
         original = expected[r["sample_id"]]
-        confirm(original["specimen_id"] == r["mouse_id"], "Mismatched test animal")
+        confirm(
+            original["specimen_id"] == r["mouse_id"], "Mismatched test animal"
+        )
         same(float(original["epithelial_score_0_3"]), float(r["reference"]))
-    primary_metrics = paired_metric(primary, "mouse_id", "reference", "prediction")
+    primary_metrics = paired_metric(
+        primary, "mouse_id", "reference", "prediction"
+    )
     stored = load("reports/impc_test.json")["selected"]
     confirm(
         primary_metrics[0] == stored["n_mice"]
@@ -82,7 +94,9 @@ def main():
         "Wrong primary counts",
     )
     same(primary_metrics[1], stored["single_section_mouse_macro_mae"])
-    same(primary_metrics[2], stored["exact_rounded_grade_accuracy_mouse_macro"])
+    same(
+        primary_metrics[2], stored["exact_rounded_grade_accuracy_mouse_macro"]
+    )
     replication = records("reports/impc_replication/sections.csv")
     confirm(
         not ({r["specimen_id"] for r in replication} & set(by_mouse)),
@@ -94,7 +108,8 @@ def main():
     repl = load("reports/impc_replication/results.json")
     confirm(
         m == repl["scored_mice"]
-        and matrix == repl["frozen_model"]["confusion_rows_reference_cols_prediction"],
+        and matrix
+        == repl["frozen_model"]["confusion_rows_reference_cols_prediction"],
         "Wrong replication counts",
     )
     same(mae, repl["frozen_model"]["mae_0_3"])
@@ -132,7 +147,9 @@ def main():
             ),
             "Expansion overlaps earlier animals",
         )
-        unique = {(r["specimen_id"], r["litter_id"], r["split"]) for r in cohort}
+        unique = {
+            (r["specimen_id"], r["litter_id"], r["split"]) for r in cohort
+        }
         confirm(
             len(unique) == len({r[1] for r in unique}),
             "Expanded study has repeated litters",
@@ -144,7 +161,8 @@ def main():
                 metric = paired_metric(sub, "specimen_id", "reference", name)
                 same(metric[1], result[name]["single_section_mouse_macro_mae"])
                 same(
-                    metric[2], result[name]["exact_rounded_grade_accuracy_mouse_macro"]
+                    metric[2],
+                    result[name]["exact_rounded_grade_accuracy_mouse_macro"],
                 )
     all_photos = records("manifests/impc_scored_photos.csv")
     all_mice = defaultdict(list)
@@ -155,7 +173,8 @@ def main():
             "Invalid original epithelial subscore.",
         )
     confirm(
-        len(all_photos) == 1916 and len(all_mice) == 958, "Scored cohort count differs."
+        len(all_photos) == 1916 and len(all_mice) == 958,
+        "Scored cohort count differs.",
     )
     confirm(
         len({r["decoded_rgb_sha256"] for r in all_photos}) == len(all_photos),
@@ -168,7 +187,10 @@ def main():
             "An animal crossed partitions or lacks a numbered partner.",
         )
     print(
-        "Verified case identities, independent animals, fractions, confusion counts and original-scale errors."
+        (
+            "Verified case identities, independent animals, fractions, "
+            "confusion counts and original-scale errors."
+        )
     )
 
 

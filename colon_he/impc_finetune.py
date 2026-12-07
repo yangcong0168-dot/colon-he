@@ -1,4 +1,6 @@
-"""Fine-tune the last convolutions of an ImageNet encoder on whole IMPC rings."""
+"""Fine-tune the last convolutions of an ImageNet encoder on whole IMPC
+rings.
+"""
 
 from functools import lru_cache
 import hashlib
@@ -14,12 +16,17 @@ BATCH = 12
 
 
 def ring_view(rgb):
-    """Use the same color correction, imprint removal and orientation as other candidates."""
+    """Use the same color correction, imprint removal and orientation as
+    other candidates.
+    """
     frame, _, _ = impc.corrected_frame(rgb)
     return impc._square(frame, 224)
 
 
 def build(weights_path=transfer.WEIGHT_FILE):
+    """Create the whole-ring regressor with the final encoder layers
+    trainable.
+    """
     import tensorflow as tf
 
     tf.keras.utils.set_random_seed(SEED)
@@ -30,11 +37,14 @@ def build(weights_path=transfer.WEIGHT_FILE):
         )
     inputs = tf.keras.Input((224, 224, 3))
     x = backbone(inputs, training=False)
-    y = tf.keras.layers.Dense(1, activation="sigmoid", name="epithelial_head")(x)
+    y = tf.keras.layers.Dense(1, activation="sigmoid", name="epithelial_head")(
+        x
+    )
     grade = tf.keras.layers.Rescaling(3.0, name="original_scale")(y)
     net = tf.keras.Model(inputs, grade)
     net.compile(
-        optimizer=tf.keras.optimizers.Adam(0.0002), loss=tf.keras.losses.Huber(0.5)
+        optimizer=tf.keras.optimizers.Adam(0.0002),
+        loss=tf.keras.losses.Huber(0.5),
     )
     return net
 
@@ -51,7 +61,8 @@ def fit(views, y, ids, stop_time=None):
 
             if datetime.now(timezone.utc) >= stop_time:
                 raise TimeoutError(
-                    "Predeclared wall-clock deadline reached for whole-image candidate."
+                    "Predeclared wall-clock deadline reached for "
+                    "whole-image candidate."
                 )
         picks = [
             rng.choice(groups[order[k]])
@@ -68,32 +79,47 @@ def fit(views, y, ids, stop_time=None):
             np.asarray(batch, np.float32), y[picks].astype(np.float32)[:, None]
         )
         if (step + 1) % 60 == 0:
-            print("Whole-ring image adaptation", step + 1, "/", UPDATES, flush=True)
+            print(
+                "Whole-ring image adaptation",
+                step + 1,
+                "/",
+                UPDATES,
+                flush=True,
+            )
     return net
 
 
 def estimate(net, views):
+    """Return continuous epithelial scores in the input order using batches."""
     return np.concatenate(
         [
-            net(views[i : i + 12].astype(np.float32), training=False).numpy().ravel()
+            net(views[i : i + 12].astype(np.float32), training=False)
+            .numpy()
+            .ravel()
             for i in range(0, len(views), 12)
         ]
     ).astype(float)
 
 
 def save_delta(net, path):
-    """Store only the locally learned tensors; the public frozen base is fetched separately."""
+    """Store only the locally learned tensors; the public frozen base is
+    fetched separately.
+    """
     np.savez_compressed(
-        path, **{f"w{i}": v.numpy() for i, v in enumerate(net.trainable_weights)}
+        path,
+        **{f"w{i}": v.numpy() for i, v in enumerate(net.trainable_weights)},
     )
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
 @lru_cache(maxsize=2)
 def load_delta(path, sha):
+    """Verify and restore the fitted tensors onto the frozen base encoder."""
     path = Path(path)
     if hashlib.sha256(path.read_bytes()).hexdigest() != sha:
-        raise ValueError("IMPC whole-ring convolutional update checksum mismatch.")
+        raise ValueError(
+            "IMPC whole-ring convolutional update checksum mismatch."
+        )
     net = build(path.parent / "mobilenet_v3_small_imagenet.h5")
     with np.load(path, allow_pickle=False) as data:
         if len(data.files) != len(net.trainable_weights):

@@ -9,7 +9,12 @@ from tools.fetch_weights import fetch
 
 
 class VerifiedDownload(unittest.TestCase):
+    """Exercise integrity checks and concurrent model downloads."""
+
     def test_failure_retry_and_concurrent_publication(self):
+        """Verify retries and competing downloads publish one valid weight
+        file.
+        """
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             source = root / "source.bin"
@@ -22,12 +27,14 @@ class VerifiedDownload(unittest.TestCase):
             self.assertEqual(list(target.parent.iterdir()), [])
             with ThreadPoolExecutor(max_workers=2) as pool:
                 calls = [
-                    pool.submit(fetch, target, source.as_uri(), sha) for _ in range(2)
+                    pool.submit(fetch, target, source.as_uri(), sha)
+                    for _ in range(2)
                 ]
                 for call in calls:
                     call.result()
             with patch(
-                "urllib.request.urlopen", side_effect=AssertionError("network used")
+                "urllib.request.urlopen",
+                side_effect=AssertionError("network used"),
             ):
                 fetch(target, source.as_uri(), sha)
             self.assertEqual(target.read_bytes(), payload)

@@ -1,7 +1,8 @@
 """Mouse-level model evaluation and two-group experimental comparisons.
 
-CLI input is a CSV with mouse_id,group,result_json; paths are relative to that CSV.
-Every section must have been analyzed with the same fixed models and settings.
+CLI input is a CSV with mouse_id,group,result_json; paths are relative
+to that CSV. Every section must have been analyzed with the same fixed
+models and settings.
 """
 
 import argparse
@@ -31,7 +32,9 @@ def segmentation_counts(prediction, reference):
 
 
 def ordinal_summary(reference, prediction):
-    """One observation per mouse; macro recall excludes unsupported true bands."""
+    """One observation per mouse; macro recall excludes unsupported true
+    bands.
+    """
     y = np.asarray(reference, dtype=float)
     z = np.asarray(prediction, dtype=float)
     if (
@@ -62,7 +65,8 @@ def ordinal_summary(reference, prediction):
             np.mean(table.diagonal()[support > 0] / support[support > 0])
         ),
         "two_band_errors": int(table[0, 2] + table[2, 0]),
-        "quadratic_weighted_kappa": 1 - float((table * weights).sum()) / denominator
+        "quadratic_weighted_kappa": 1
+        - float((table * weights).sum()) / denominator
         if denominator
         else None,
     }
@@ -81,6 +85,9 @@ def permutation_difference(group_a, group_b, seed=20261207, trials=20000):
     observed = float(b.mean() - a.mean())
 
     def contrast(idx):
+        """Compute the group mean difference for one allocation of mouse
+        indices.
+        """
         sum_a = values[np.asarray(idx, dtype=int)].sum()
         return (values.sum() - sum_a) / (n - n_a) - sum_a / n_a
 
@@ -93,14 +100,17 @@ def permutation_difference(group_a, group_b, seed=20261207, trials=20000):
         return observed, extreme / combinations, "exact", combinations
     rng = np.random.default_rng(seed)
     extreme = sum(
-        abs(contrast(rng.choice(n, n_a, replace=False))) >= abs(observed) - 1e-12
+        abs(contrast(rng.choice(n, n_a, replace=False)))
+        >= abs(observed) - 1e-12
         for _ in range(trials)
     )
     return observed, (extreme + 1) / (trials + 1), "Monte Carlo", trials
 
 
 def summarize_experiment(manifest, out):
-    """Pool crypt and mucosa areas per animal; never use sections as replicates."""
+    """Pool crypt and mucosa areas per animal; never use sections as
+    replicates.
+    """
     manifest, out = Path(manifest), Path(out)
     if out.exists():
         raise ValueError("Choose a new output folder.")
@@ -109,7 +119,9 @@ def summarize_experiment(manifest, out):
     model_versions = set()
     with manifest.open(encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
-        if not {"mouse_id", "group", "result_json"}.issubset(reader.fieldnames or []):
+        if not {"mouse_id", "group", "result_json"}.issubset(
+            reader.fieldnames or []
+        ):
             raise ValueError("Required columns: mouse_id,group,result_json.")
         for row in reader:
             mouse, group, path = (
@@ -117,7 +129,9 @@ def summarize_experiment(manifest, out):
             )
             if not all((mouse, group, path)):
                 raise ValueError("Empty mouse ID, group or result path.")
-            res = json.loads((manifest.parent / path).read_text(encoding="utf-8"))
+            res = json.loads(
+                (manifest.parent / path).read_text(encoding="utf-8")
+            )
             key = res["input_sha256"]
             if key in seen:
                 raise ValueError("A section image occurs more than once.")
@@ -127,10 +141,12 @@ def summarize_experiment(manifest, out):
                 res.get("measurement_status") == "available"
                 and res.get("scale_source") != "assumed_profile"
             )
-            cr, mu = (float(res[k]) for k in ("crypt_area_mm2", "mucosa_area_mm2"))
-            if not (math.isfinite(mu) and math.isfinite(cr) and 0 <= cr <= mu) or (
-                measurable and mu <= 0
-            ):
+            cr, mu = (
+                float(res[k]) for k in ("crypt_area_mm2", "mucosa_area_mm2")
+            )
+            if not (
+                math.isfinite(mu) and math.isfinite(cr) and 0 <= cr <= mu
+            ) or (measurable and mu <= 0):
                 raise ValueError("Invalid predicted areas.")
             rec = mice.setdefault(
                 mouse,
@@ -145,7 +161,9 @@ def summarize_experiment(manifest, out):
                 ),
             )
             if rec["group"] != group:
-                raise ValueError(f"Mouse {mouse} has conflicting group labels.")
+                raise ValueError(
+                    f"Mouse {mouse} has conflicting group labels."
+                )
             if measurable:
                 rec["crypt"] += cr
                 rec["mucosa"] += mu
@@ -172,8 +190,13 @@ def summarize_experiment(manifest, out):
     impc_versions = set()
     for mouse, r in sorted(mice.items()):
         # Require all listed sections for this animal's primary crypt fraction.
-        # A missing denominator in severe damage must never count as zero injury.
-        pct = 100 * r["crypt"] / r["mucosa"] if r["measured"] == r["sections"] else None
+        # A missing denominator in severe damage must never count as zero
+        # injury.
+        pct = (
+            100 * r["crypt"] / r["mucosa"]
+            if r["measured"] == r["sections"]
+            else None
+        )
         impc_versions.update(v for v, _ in r["impc_scores"])
         impc_mean = (
             float(np.mean([v for _, v in r["impc_scores"]]))
@@ -202,7 +225,9 @@ def summarize_experiment(manifest, out):
         if impc_mean is not None:
             impc_by_group[r["group"]].append(impc_mean)
     if len(impc_versions) > 1:
-        raise ValueError("Mixed IMPC grading weights. Use results from one release.")
+        raise ValueError(
+            "Mixed IMPC grading weights. Use results from one release."
+        )
     result = {
         "endpoint": "mouse crypt area percentage",
         "model_signature": model_versions.pop(),
@@ -227,7 +252,10 @@ def summarize_experiment(manifest, out):
             "p_two_sided": p,
             "method": method,
             "assignments": n,
-            "assumption": "Independent mice and exchangeable group labels under the null.",
+            "assumption": (
+                "Independent mice and exchangeable group labels "
+                "under the null."
+            ),
         }
     if impc_by_group:
         result["impc_epithelial_score_groups"] = {
@@ -240,7 +268,9 @@ def summarize_experiment(manifest, out):
         and min(map(len, impc_by_group.values())) >= 2
     ):
         a, b = sorted(impc_by_group)
-        diff, p, method, n = permutation_difference(impc_by_group[a], impc_by_group[b])
+        diff, p, method, n = permutation_difference(
+            impc_by_group[a], impc_by_group[b]
+        )
         result["secondary_epithelial_score_comparison"] = {
             "contrast": f"{b} minus {a}",
             "mean_score_difference": diff,
@@ -252,7 +282,9 @@ def summarize_experiment(manifest, out):
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         staging = Path(tmp) / "result"
         staging.mkdir()
-        with (staging / "mice.csv").open("w", newline="", encoding="utf-8-sig") as f:
+        with (staging / "mice.csv").open(
+            "w", newline="", encoding="utf-8-sig"
+        ) as f:
             w = csv.DictWriter(f, fieldnames=rows[0])
             w.writeheader()
             w.writerows(rows)

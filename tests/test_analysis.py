@@ -14,16 +14,20 @@ from colon_he import analysis
 
 
 def textured():
+    """Create a synthetic stained image that passes the tissue precheck."""
     y, x = np.indices((864, 900))
     texture = 30 + 50 * np.sin(x / 7) * np.cos(y / 6)
     return np.uint8(
         np.clip(
-            np.stack([185 + texture, 138 + texture, 174 + texture], axis=-1), 0, 255
+            np.stack([185 + texture, 138 + texture, 174 + texture], axis=-1),
+            0,
+            255,
         )
     )
 
 
 def mock_result(path, stage, decision, width=2000):
+    """Build an inference fixture with known dimensions and scoring outputs."""
     stage.mkdir()
     (stage / "overlay.png").write_bytes(b"audit stub")
     return {
@@ -36,23 +40,38 @@ def mock_result(path, stage, decision, width=2000):
         if decision != "review"
         else "review_color_cast",
         "crypt_area_pct": 14.3,
-        "injury": {"score_z": 1.3, "band": "higher", "status": "exploratory_internal"},
-        "impc_epithelial_injury": {"score": 2.2, "grade": 2, "status": "estimated"},
+        "injury": {
+            "score_z": 1.3,
+            "band": "higher",
+            "status": "exploratory_internal",
+        },
+        "impc_epithelial_injury": {
+            "score": 2.2,
+            "grade": 2,
+            "status": "estimated",
+        },
         "camera_color": {"decision": decision},
         "qc_flags": [],
     }
 
 
 class PublicationQuality(unittest.TestCase):
-    def test_blank_tinted_sparse_and_instrument_signature_are_rejected_before_inference(
+    """Exercise image sufficiency and the release rules for public scores."""
+
+    def test_precheck_rejects_blank_sparse_and_instrument_views(
         self,
     ):
+        """Reject blank and instrument-only images before running the
+        models.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             white = Image.new("RGB", (768, 768), "white")
             red = Image.new("RGB", white.size, (250, 172, 155))
             sparse = white.copy()
-            ImageDraw.Draw(sparse).ellipse((350, 350, 378, 378), fill=(145, 86, 133))
+            ImageDraw.Draw(sparse).ellipse(
+                (350, 350, 378, 378), fill=(145, 86, 133)
+            )
             signed = red.copy()
             pen = ImageDraw.Draw(signed)
             pen.rectangle((620, 703, 740, 708), fill="black")
@@ -65,12 +84,19 @@ class PublicationQuality(unittest.TestCase):
                     p = root / f"source{n}.png"
                     dest = root / f"result{n}"
                     img.save(p)
-                    with self.assertRaisesRegex(ValueError, "Too little stained tissue texture"):
+                    with self.assertRaisesRegex(
+                        ValueError, "Too little stained tissue texture"
+                    ):
                         analysis.analyze(p, dest, mpp=0.5)
                     self.assertFalse(dest.exists())
                 infer.assert_not_called()
 
-    def test_source_relative_and_impc_audit_policies_and_common_signature(self):
+    def test_source_relative_and_impc_audit_policies_and_common_signature(
+        self,
+    ):
+        """Check both score policies and the shared signature across color
+        cases.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             signatures = set()
@@ -80,22 +106,28 @@ class PublicationQuality(unittest.TestCase):
                 with patch.object(
                     analysis.camera,
                     "analyze",
-                    side_effect=lambda path, stage, decision=decision, **opts: (
-                        mock_result(path, stage, decision)
+                    side_effect=lambda p, s, **opts: mock_result(
+                        p, s, decision
                     ),
                 ):
                     result = analysis.analyze(p, root / decision, mpp=0.5)
                 signatures.add(result["model_signature"])
-                self.assertTrue(result["image_quality"]["precheck"]["sufficient"])
+                self.assertTrue(
+                    result["image_quality"]["precheck"]["sufficient"]
+                )
                 self.assertEqual(
-                    result["image_quality"]["acquisition_model_signature"], "camera"
+                    result["image_quality"]["acquisition_model_signature"],
+                    "camera",
                 )
                 self.assertEqual(result["crypt_area_pct"], 14.3)
                 self.assertEqual(
-                    (root / decision / "overlay.png").read_bytes(), b"audit stub"
+                    (root / decision / "overlay.png").read_bytes(),
+                    b"audit stub",
                 )
                 saved = json.loads(
-                    (root / decision / "summary.json").read_text(encoding="utf-8")
+                    (root / decision / "summary.json").read_text(
+                        encoding="utf-8"
+                    )
                 )
                 self.assertEqual(saved["injury"], result["injury"])
                 if decision == "unchanged":
@@ -104,13 +136,20 @@ class PublicationQuality(unittest.TestCase):
                     self.assertIsNone(result["injury"]["score_z"])
                     self.assertEqual(result["raw_shan_injury"]["score_z"], 1.3)
                 if decision == "review":
-                    self.assertIsNone(result["impc_epithelial_injury"]["grade"])
-                    self.assertEqual(result["raw_impc_epithelial_injury"]["grade"], 2)
+                    self.assertIsNone(
+                        result["impc_epithelial_injury"]["grade"]
+                    )
+                    self.assertEqual(
+                        result["raw_impc_epithelial_injury"]["grade"], 2
+                    )
                 else:
-                    self.assertEqual(result["impc_epithelial_injury"]["grade"], 2)
+                    self.assertEqual(
+                        result["impc_epithelial_injury"]["grade"], 2
+                    )
             self.assertEqual(len(signatures), 1)
 
     def test_short_axis_uses_physical_units_and_strict_cut(self):
+        """Check whole-ring eligibility on each side of the physical cutoff."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             p = root / "short.png"
@@ -119,8 +158,8 @@ class PublicationQuality(unittest.TestCase):
                 with patch.object(
                     analysis.camera,
                     "analyze",
-                    side_effect=lambda path, stage, width=width, **opts: mock_result(
-                        path, stage, "unchanged", width
+                    side_effect=lambda path, stage, width=width, **opts: (
+                        mock_result(path, stage, "unchanged", width)
                     ),
                 ):
                     result = analysis.analyze(p, root / str(width), mpp=0.5)
@@ -131,14 +170,21 @@ class PublicationQuality(unittest.TestCase):
                     self.assertEqual(
                         result["injury"]["status"], "withheld_partial_field"
                     )
-                    self.assertIsNone(result["impc_epithelial_injury"]["score"])
-                    self.assertEqual(result["raw_impc_epithelial_injury"]["score"], 2.2)
+                    self.assertIsNone(
+                        result["impc_epithelial_injury"]["score"]
+                    )
+                    self.assertEqual(
+                        result["raw_impc_epithelial_injury"]["score"], 2.2
+                    )
                     self.assertEqual(result["crypt_area_pct"], 14.3)
                 else:
                     self.assertEqual(result["measurement_status"], "available")
                     self.assertEqual(result["injury"]["score_z"], 1.3)
 
     def test_no_predicted_mucosa_alone_does_not_hide_a_grade(self):
+        """Keep the independent grade when the mucosa denominator is
+        missing.
+        """
         result = {
             "source_size_px": [2200, 1750],
             "source_mpp_x": 0.5,
@@ -156,6 +202,9 @@ class PublicationQuality(unittest.TestCase):
         self.assertEqual(result["measurement_status"], "no_detected_mucosa")
 
     def test_supported_raster_previews_and_oversized_wsi_header(self):
+        """Read supported previews and reject oversized slides from their
+        headers.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             for suffix in (".png", ".jpg", ".tif"):
@@ -169,12 +218,15 @@ class PublicationQuality(unittest.TestCase):
                     slide = opener.return_value.__enter__.return_value
                     slide.dimensions = (100_000, 100_000)
                     slide.properties = {}
-                    with self.assertRaisesRegex(ValueError, "field is too large"):
+                    with self.assertRaisesRegex(
+                        ValueError, "field is too large"
+                    ):
                         analysis.preflight(root / ("large" + suffix), 0.5)
                     slide.read_region.assert_not_called()
                     slide.get_thumbnail.assert_not_called()
 
     def test_invalid_scale_and_changed_input_do_not_publish(self):
+        """Prevent publication after invalid calibration or input mutation."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             p = root / "input.tif"
@@ -184,6 +236,9 @@ class PublicationQuality(unittest.TestCase):
             self.assertFalse((root / "invalid").exists())
 
             def changed(path, stage, **opts):
+                """Replace the input during mocked inference to exercise
+                integrity checks.
+                """
                 result = mock_result(path, stage, "unchanged")
                 result["input_sha256"] = "different"
                 return result

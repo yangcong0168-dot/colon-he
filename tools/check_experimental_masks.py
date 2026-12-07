@@ -1,4 +1,4 @@
-"""Replay the research single-image entry point against the reserved Shan native masks."""
+"""Compare experimental segmentations with reserved Shan manual masks."""
 
 import argparse
 import json
@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main(data, out, cache):
+    """Measure mask agreement on reserved native and color-cast sections."""
     if out.exists():
         raise ValueError("Choose a fresh report folder.")
     out.mkdir(parents=True)
@@ -34,7 +35,9 @@ def main(data, out, cache):
             image = folder / "crop.png"
             if profile == "dim_green":
                 image = case / "dim_green.png"
-                altered = dim_image(read_image(folder / "crop.png", "RGB"), profile)
+                altered = dim_image(
+                    read_image(folder / "crop.png", "RGB"), profile
+                )
                 Image.fromarray(altered).save(image, compress_level=1)
             output = case / "results"
             subprocess.run(
@@ -51,14 +54,19 @@ def main(data, out, cache):
                 cwd=ROOT,
             )
             packed = read_image(output / "experimental_mask.png", "L")
-            if packed.shape != gold_mu.shape or not set(np.unique(packed)).issubset(
-                {0, 128, 255}
-            ):
+            if packed.shape != gold_mu.shape or not set(
+                np.unique(packed)
+            ).issubset({0, 128, 255}):
                 raise ValueError(
-                    "Model output and reference masks are not on the same grid."
+                    (
+                        "Model output and reference masks are not on the "
+                        "same grid."
+                    )
                 )
             annotation = json.loads(
-                (output / "experimental_result.json").read_text(encoding="utf-8")
+                (output / "experimental_result.json").read_text(
+                    encoding="utf-8"
+                )
             )
             measured = annotation["measurement"]
             raw = measured["raw_fraction"]
@@ -67,7 +75,9 @@ def main(data, out, cache):
             estimated_mu = packed > 0
             if raw is not None:
                 np.testing.assert_allclose(
-                    raw, np.count_nonzero(estimated_cr) / np.count_nonzero(estimated_mu)
+                    raw,
+                    np.count_nonzero(estimated_cr)
+                    / np.count_nonzero(estimated_mu),
                 )
             row = dict(
                 mouse_id=mouse,
@@ -79,11 +89,16 @@ def main(data, out, cache):
                 end_to_end_crypt_dice=dice(estimated_cr, gold_cr),
                 reference_pct=gold_pct,
                 raw_pct=None if raw is None else 100 * raw,
-                absolute_error_pp=None if raw is None else abs(100 * raw - gold_pct),
+                absolute_error_pp=None
+                if raw is None
+                else abs(100 * raw - gold_pct),
             )
             rows.append(row)
             print(
-                folder.name, profile, round(row["end_to_end_crypt_dice"], 3), flush=True
+                folder.name,
+                profile,
+                round(row["end_to_end_crypt_dice"], 3),
+                flush=True,
             )
     write_csv(out / "sections.csv", rows)
     outcome = {}
@@ -94,24 +109,48 @@ def main(data, out, cache):
             "n_released": sum(r["post_qc_available"] for r in selected),
             "n_mice": len({r["mouse_id"] for r in selected}),
         }
-        for key in ("mucosa_dice", "end_to_end_crypt_dice", "absolute_error_pp"):
+        for key in (
+            "mucosa_dice",
+            "end_to_end_crypt_dice",
+            "absolute_error_pp",
+        ):
             by_mouse = defaultdict(list)
             for row in selected:
                 if row[key] is not None:
                     by_mouse[row["mouse_id"]].append(row[key])
             group[key] = (
-                mean(mean(values) for values in by_mouse.values()) if by_mouse else None
+                mean(mean(values) for values in by_mouse.values())
+                if by_mouse
+                else None
             )
         outcome[profile] = group
     (out / "results.json").write_text(
         json.dumps(outcome, indent=2, allow_nan=False), encoding="utf-8"
     )
     lines = [
-        "# Experimental single-image crypt segmentation against manual outlines",
+        (
+            "# Experimental single-image crypt segmentation against "
+            "manual outlines"
+        ),
         "",
-        "We prespecified the two held-out mice in the original split and included all three sections with pixel annotations. We uploaded each image twice at 0.5 µm/px, once in its native colors and once under a fixed multiplicative green cast (RGB white point 178, 200, 172). The experimental workflow estimated the glass white point, mucosa and crypts. We compared its aligned masks to manual crypt and mucosal outlines. This supplementary check followed the rank-association study in 20 IMPC mice. Parameters were unchanged after viewing the results.",
+        (
+            "We prespecified the two held-out mice in the original split "
+            "and included all three sections with pixel annotations. We "
+            "uploaded each image twice at 0.5 µm/px, once in its native "
+            "colors and once under a fixed multiplicative green cast "
+            "(RGB white point 178, 200, 172). The experimental workflow "
+            "estimated the glass white point, mucosa and crypts. We "
+            "compared its aligned masks to manual crypt and mucosal "
+            "outlines. This supplementary check followed the "
+            "rank-association study in 20 IMPC mice. Parameters were "
+            "unchanged after viewing the results."
+        ),
         "",
-        "| Condition | Images passing checks | Mucosa Dice | End-to-end crypt Dice | Crypt fraction MAE (percentage points) |",
+        (
+            "| Condition | Images passing checks | Mucosa Dice | "
+            "End-to-end crypt Dice | Crypt fraction MAE (percentage "
+            "points) |"
+        ),
         "|---|---:|---:|---:|---:|",
     ]
     for profile, label in (
@@ -125,13 +164,30 @@ def main(data, out, cache):
             else f"{vals['absolute_error_pp']:.2f}"
         )
         lines.append(
-            f"| {label} | {vals['n_released']}/{vals['sections']} | {vals['mucosa_dice']:.3f} | {vals['end_to_end_crypt_dice']:.3f} | {error} |"
+            (
+                f"| {label} | {vals['n_released']}/{vals['sections']} | "
+                f"{vals['mucosa_dice']:.3f} | "
+                f"{vals['end_to_end_crypt_dice']:.3f} | {error} |"
+            )
         )
     lines += [
         "",
-        "Dice includes the raw masks for every upload. Area error includes every audited reading with an available raw denominator, averaged within mouse and then across mice. Of 735 eligible manual outlines on the three images, 733 were labeled normal. Both illumination conditions use the same tissue. This check estimates pixel overlap in these sections. Accuracy on damaged crypts in other laboratories remains unknown.",
+        (
+            "Dice includes the raw masks for every upload. Area error "
+            "includes every audited reading with an available raw "
+            "denominator, averaged within mouse and then across mice. Of "
+            "735 eligible manual outlines on the three images, 733 were "
+            "labeled normal. Both illumination conditions use the same "
+            "tissue. This check estimates pixel overlap in these "
+            "sections. Accuracy on damaged crypts in other laboratories "
+            "remains unknown."
+        ),
         "",
-        "[Section-level measurements](sections.csv) · [Machine-readable results](results.json) · [Independent camera-image study](../crypt_replication/README.md)",
+        (
+            "[Section-level measurements](sections.csv) · "
+            "[Machine-readable results](results.json) · [Independent "
+            "camera-image study](../crypt_replication/README.md)"
+        ),
     ]
     (out / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -142,10 +198,14 @@ if __name__ == "__main__":
         "--data", type=Path, default=ROOT.parent / "colon_data/shan/manual"
     )
     parser.add_argument(
-        "--out", type=Path, default=ROOT / "reports/experimental_mask_agreement"
+        "--out",
+        type=Path,
+        default=ROOT / "reports/experimental_mask_agreement",
     )
     parser.add_argument(
-        "--cache", type=Path, default=ROOT / ".cache/experimental-mask-agreement"
+        "--cache",
+        type=Path,
+        default=ROOT / ".cache/experimental-mask-agreement",
     )
     args = parser.parse_args()
     main(args.data, args.out, args.cache)

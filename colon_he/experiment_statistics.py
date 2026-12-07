@@ -1,4 +1,6 @@
-"""Aggregate H&E measurements by mouse and publish shareable CSV and JSON files."""
+"""Aggregate H&E measurements by mouse and publish shareable CSV and JSON
+files.
+"""
 
 import argparse
 import json
@@ -11,7 +13,9 @@ from .statistics import summarize_experiment as _calculate
 
 
 def summarize_experiment(manifest, out):
-    """Use the frozen statistics and copy both completed files into a normal output directory."""
+    """Use the frozen statistics and copy both completed files into a
+    normal output directory.
+    """
     out = Path(out)
     if out.exists():
         raise ValueError("Choose a new output folder.")
@@ -25,7 +29,9 @@ def summarize_experiment(manifest, out):
             for name in ("mice.csv", "comparison.json"):
                 shutil.copyfile(source / name, stage / name)
             if out.exists():
-                raise ValueError("The output folder was created during analysis.")
+                raise ValueError(
+                    "The output folder was created during analysis."
+                )
             stage.rename(out)
         finally:
             if stage.exists():

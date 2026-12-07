@@ -1,4 +1,4 @@
-"""Regression checks for calibration, grading, animal pooling, and the upload workflow."""
+"""Check calibration, grading, mouse-level pooling and uploads."""
 
 import csv
 import io
@@ -23,7 +23,10 @@ from colon_he.web import create_app, RESULT_FILES
 
 
 class ImageContract(unittest.TestCase):
+    """Check image loading, physical calibration and accepted color modes."""
+
     def test_color_input_and_opt_in_calibration(self):
+        """Use explicit or opt-in scales and reject grayscale exports."""
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "histology.png"
             Image.new("RGB", (600, 550), "pink").save(path, dpi=(300, 300))
@@ -39,6 +42,7 @@ class ImageContract(unittest.TestCase):
                 load_section(path, mpp=0.5)
 
     def test_ome_microscope_scale_and_conflicts(self):
+        """Read anisotropic OME scales and detect conflicting overrides."""
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "calibrated.ome.tif"
             tifffile.imwrite(
@@ -60,6 +64,7 @@ class ImageContract(unittest.TestCase):
                 load_section(path, 0.5)
 
     def test_multiframe_is_not_one_section(self):
+        """Reject multiframe TIFFs in a single-section workflow."""
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "stack.tif"
             image = Image.new("RGB", (600, 600))
@@ -69,10 +74,19 @@ class ImageContract(unittest.TestCase):
 
 
 class MouseContract(unittest.TestCase):
+    """Check grading and aggregation at the independent mouse level."""
+
     def test_relative_bands_and_order(self):
+        """Check score cutoffs, exact ordinal agreement and permutations."""
         self.assertEqual(
             [band(x) for x in (-0.501, -0.5, 0, 0.5, 0.501)],
-            ["lower", "intermediate", "intermediate", "intermediate", "higher"],
+            [
+                "lower",
+                "intermediate",
+                "intermediate",
+                "intermediate",
+                "higher",
+            ],
         )
         summary = ordinal_summary([-1, 0, 1], [-1, 0, 1])
         self.assertEqual(summary["quadratic_weighted_kappa"], 1)
@@ -81,6 +95,7 @@ class MouseContract(unittest.TestCase):
         self.assertEqual((d, p, permutations), (3.0, 0.1, 20))
 
     def test_mouse_area_pooling_and_duplicate_rejection(self):
+        """Pool areas within mice and reject repeated source pixels."""
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             listing = folder / "sections.csv"
@@ -116,8 +131,13 @@ class MouseContract(unittest.TestCase):
 
 
 class WebContract(unittest.TestCase):
+    """Exercise a complete single-ring upload and its result downloads."""
+
     def test_upload_results_and_archive(self):
+        """Check filename handling, rendered measurements and archive files."""
+
         def predict(input_path, out, *, display_name, mpp, fallback_mpp):
+            """Write a calibrated test result for the uploaded image."""
             self.assertTrue(input_path.exists())
             self.assertEqual(
                 (display_name, mpp, fallback_mpp), ("slide.png", 0.5, None)
@@ -145,7 +165,10 @@ class WebContract(unittest.TestCase):
             with app.test_client() as browser:
                 reply = browser.post(
                     "/analyze",
-                    data={"image": (io.BytesIO(b"x"), "folder/slide.png"), "mpp": ".5"},
+                    data={
+                        "image": (io.BytesIO(b"x"), "folder/slide.png"),
+                        "mpp": ".5",
+                    },
                 )
                 self.assertEqual(reply.status_code, 303)
                 page = browser.get(reply.location)
@@ -153,11 +176,16 @@ class WebContract(unittest.TestCase):
                 self.assertIn("Intermediate", page.get_data(as_text=True))
                 archive = browser.get(reply.location + "/results.zip")
                 with zipfile.ZipFile(io.BytesIO(archive.data)) as contents:
-                    self.assertEqual(set(contents.namelist()), set(RESULT_FILES))
+                    self.assertEqual(
+                        set(contents.namelist()), set(RESULT_FILES)
+                    )
                 self.assertEqual(
-                    browser.get(reply.location + "/secret.txt").status_code, 404
+                    browser.get(reply.location + "/secret.txt").status_code,
+                    404,
                 )
-                self.assertEqual(browser.post("/analyze", data={}).status_code, 400)
+                self.assertEqual(
+                    browser.post("/analyze", data={}).status_code, 400
+                )
 
 
 if __name__ == "__main__":

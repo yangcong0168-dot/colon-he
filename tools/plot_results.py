@@ -1,4 +1,6 @@
-"""Generate the study performance figure from the actual held-out predictions."""
+"""Generate the study performance figure from the actual held-out
+predictions.
+"""
 
 import argparse
 import csv
@@ -13,11 +15,13 @@ import numpy as np
 
 
 def read(path):
+    """Read the publication's held-out measurements from a CSV file."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def compose(root):
+    """Plot held-out grade and segmentation results from the source tables."""
     held = read(root / "impc_test_sections.csv")
     y = np.array([float(r["reference"]) for r in held])
     pred = np.array([float(r["prediction"]) for r in held])
@@ -35,10 +39,14 @@ def compose(root):
             "pdf.fonttype": 42,
         }
     )
-    fig, axes = plt.subplots(2, 2, figsize=(10.3, 8.1), constrained_layout=True)
+    fig, axes = plt.subplots(
+        2, 2, figsize=(10.3, 8.1), constrained_layout=True
+    )
     ax = axes[0, 0]
     ax.plot([0, 3], [0, 3], "--", color="#77827e", linewidth=1)
-    ax.scatter(y, pred, c="#176b70", s=16, alpha=0.36, linewidths=0, rasterized=True)
+    ax.scatter(
+        y, pred, c="#176b70", s=16, alpha=0.36, linewidths=0, rasterized=True
+    )
     ax.set(
         xlim=(-0.14, 3.14),
         ylim=(-0.14, 3.14),
@@ -47,7 +55,9 @@ def compose(root):
         xlabel="Recorded epithelial score",
         ylabel="Single-image estimate",
     )
-    ax.set_title(f"A   IMPC epithelial injury · {stats['n_mice']} mice", loc="left")
+    ax.set_title(
+        f"A   IMPC epithelial injury · {stats['n_mice']} mice", loc="left"
+    )
     ax.text(
         0.04,
         0.94,
@@ -73,10 +83,14 @@ def compose(root):
         xlabel="Estimated rounded grade",
         ylabel="Recorded rounded grade",
     )
-    ax.set_title(f"B   IMPC exact-grade counts · {len(held)} sections", loc="left")
+    ax.set_title(
+        f"B   IMPC exact-grade counts · {len(held)} sections", loc="left"
+    )
     ax = axes[1, 0]
     names = [r["sample_id"].rsplit("-", 1)[-1] for r in cov]
-    v = np.array([[float(r["reference_pct"]), float(r["predicted_pct"])] for r in cov])
+    v = np.array(
+        [[float(r["reference_pct"]), float(r["predicted_pct"])] for r in cov]
+    )
     for i, vs in enumerate(v):
         ax.plot(vs, [i, i], color="#a4aaa7", zorder=0)
     ax.scatter(
@@ -88,7 +102,9 @@ def compose(root):
         s=53,
         linewidths=1.5,
     )
-    ax.scatter(v[:, 1], range(len(v)), label="Automatic masks", color="#bc7b2e", s=32)
+    ax.scatter(
+        v[:, 1], range(len(v)), label="Automatic masks", color="#bc7b2e", s=32
+    )
     ax.set(
         yticks=range(len(v)),
         yticklabels=names,
@@ -100,7 +116,10 @@ def compose(root):
     ax.set_title("C   Shan end-to-end crypt coverage · 2 mice", loc="left")
     ax = axes[1, 1]
     w = np.array(
-        [[float(r["reference_z"]), float(r["prediction_mean_z"])] for r in weak]
+        [
+            [float(r["reference_z"]), float(r["prediction_mean_z"])]
+            for r in weak
+        ]
     )
     ax.plot([-1.5, 2], [-1.5, 2], "--", color="#77827e", linewidth=1)
     ax.scatter(w[:, 0], w[:, 1], color="#584477", s=40, zorder=2)
@@ -126,7 +145,9 @@ def compose(root):
         xlim=(-1.5, 2),
         ylim=(-1.5, 2),
     )
-    ax.set_title("D   Shan mouse-average epithelial change · 5 mice", loc="left")
+    ax.set_title(
+        "D   Shan mouse-average epithelial change · 5 mice", loc="left"
+    )
     for ax in (axes[0, 0], axes[1, 0], axes[1, 1]):
         ax.grid(True, color="#e8eae7", zorder=0, linewidth=0.7)
         ax.set_axisbelow(True)
@@ -144,7 +165,9 @@ def compose(root):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "--reports", type=Path, default=Path(__file__).resolve().parents[1] / "reports"
+        "--reports",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "reports",
     )
     a = p.parse_args()
     compose(a.reports)

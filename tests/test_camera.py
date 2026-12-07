@@ -1,4 +1,6 @@
-"""Acquisition policy triggers, publication guarantees and original-image grades."""
+"""Acquisition policy triggers, publication guarantees and original-image
+grades.
+"""
 
 import hashlib
 import json
@@ -21,7 +23,10 @@ POLICY = {
 
 
 class CameraTest(unittest.TestCase):
+    """Check color correction, calibration evidence, and audit outputs."""
+
     def test_prespecified_evidence_gate_and_config_integrity(self):
+        """Require the prespecified Dice improvement and matching settings."""
         self.assertTrue(camera.correction_qualified(0.8, 0.95))
         self.assertFalse(camera.correction_qualified(0.7, 0.84))
         self.assertFalse(camera.correction_qualified(0.2, 0.79))
@@ -47,15 +52,20 @@ class CameraTest(unittest.TestCase):
             }
             path = folder / "camera_policy.json"
             path.write_text(json.dumps(config))
-            self.assertTrue(camera.load_camera_policy(folder)["settings_verified"])
+            self.assertTrue(
+                camera.load_camera_policy(folder)["settings_verified"]
+            )
             (folder / names[0]).write_bytes(b'{"version":2}')
-            self.assertFalse(camera.load_camera_policy(folder)["settings_verified"])
+            self.assertFalse(
+                camera.load_camera_policy(folder)["settings_verified"]
+            )
             config["correction_qualified"] = False
             path.write_text(json.dumps(config))
             with self.assertRaisesRegex(ValueError, "qualification disagrees"):
                 camera.load_camera_policy(folder)
 
     def test_brightness_span_and_stable_area(self):
+        """Check the channel-span and stable-glass criteria for correction."""
         white = np.full((256, 256, 3), [246, 246, 244], np.uint8)
         out, info = camera.prepare_segmentation_rgb(white, POLICY)
         self.assertIs(out, white)
@@ -74,12 +84,15 @@ class CameraTest(unittest.TestCase):
         self.assertEqual(info["decision"], "review")
         self.assertIs(out, scant)
         for key in ("qualified", "settings_verified"):
-            out, info = camera.prepare_segmentation_rgb(red, {**POLICY, key: False})
+            out, info = camera.prepare_segmentation_rgb(
+                red, {**POLICY, key: False}
+            )
             self.assertIs(out, red)
             self.assertEqual(info["decision"], "review")
 
     @staticmethod
     def baseline(path, destination, **kwargs):
+        """Write a synthetic uncorrected analysis for the camera tests."""
         destination.mkdir()
         for name in ("mucosa_mask.png", "crypt_mask.png", "overlay.png"):
             Image.new("L", (512, 512), 0).save(destination / name)
@@ -105,7 +118,10 @@ class CameraTest(unittest.TestCase):
             "qc_flags": ["no_detected_crypts"],
         }
 
-    def test_correction_preserves_source_grade_and_uses_original_backdrop(self):
+    def test_correction_preserves_source_grade_and_uses_original_backdrop(
+        self,
+    ):
+        """Retain the raw score and use the original colors for the overlay."""
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             neutral = directory / "neutral.png"
@@ -118,7 +134,9 @@ class CameraTest(unittest.TestCase):
             score[128:256, 128:384] = 255
             models = ({"threshold": 127}, None, None)
             with (
-                patch.object(camera, "load_camera_policy", return_value=POLICY),
+                patch.object(
+                    camera, "load_camera_policy", return_value=POLICY
+                ),
                 patch.object(
                     camera.pipeline, "analyze", side_effect=self.baseline
                 ) as core,
@@ -126,11 +144,18 @@ class CameraTest(unittest.TestCase):
                 patch.object(
                     camera, "predict_mucosa", return_value=mucosa
                 ) as predictor,
-                patch.object(camera.pipeline, "gland_scores", return_value=score),
+                patch.object(
+                    camera.pipeline, "gland_scores", return_value=score
+                ),
             ):
-                a = camera.analyze(neutral, directory / "neutral-output", mpp=0.5)
+                a = camera.analyze(
+                    neutral, directory / "neutral-output", mpp=0.5
+                )
                 b = camera.analyze(
-                    red, directory / "red-output", mpp=0.5, display_name="camera.jpg"
+                    red,
+                    directory / "red-output",
+                    mpp=0.5,
+                    display_name="camera.jpg",
                 )
             self.assertEqual(core.call_count, 2)
             self.assertEqual(predictor.call_count, 1)
@@ -150,7 +175,10 @@ class CameraTest(unittest.TestCase):
             )
             self.assertEqual(
                 b["qc_flags"],
-                ["camera_illumination_corrected", "raw_shan_grade_color_sensitive"],
+                [
+                    "camera_illumination_corrected",
+                    "raw_shan_grade_color_sensitive",
+                ],
             )
             self.assertEqual(b["injury"], {"score_z": -0.5})
             self.assertEqual(b["impc_epithelial_injury"], {"score": 1.3})
@@ -158,27 +186,42 @@ class CameraTest(unittest.TestCase):
                 self.assertEqual(overlay.getpixel((15, 70)), (250, 172, 155))
             with Image.open(directory / "red-output/crypt_mask.png") as mask:
                 self.assertEqual(np.count_nonzero(np.asarray(mask)), 128 * 256)
-            saved = json.loads((directory / "red-output/summary.json").read_text())
+            saved = json.loads(
+                (directory / "red-output/summary.json").read_text()
+            )
             self.assertEqual(saved, b)
 
     def test_review_preserves_raw_and_failure_publishes_nothing(self):
+        """Keep raw review values and prevent partial publication on
+        failure.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             source = directory / "section.png"
             Image.new("RGB", (512, 512), (250, 172, 155)).save(source)
-            with patch.object(camera.pipeline, "analyze", side_effect=self.baseline):
+            with patch.object(
+                camera.pipeline, "analyze", side_effect=self.baseline
+            ):
                 with patch.object(
                     camera,
                     "load_camera_policy",
                     return_value={**POLICY, "qualified": False},
                 ):
-                    result = camera.analyze(source, directory / "review", mpp=0.5)
+                    result = camera.analyze(
+                        source, directory / "review", mpp=0.5
+                    )
                 self.assertEqual(result["camera_color"]["decision"], "review")
-                self.assertEqual(result["crypt_area_pct"], result["raw_crypt_area_pct"])
+                self.assertEqual(
+                    result["crypt_area_pct"], result["raw_crypt_area_pct"]
+                )
                 self.assertIn("strong_color_cast_review", result["qc_flags"])
-                self.assertEqual(result["measurement_status"], "review_color_cast")
+                self.assertEqual(
+                    result["measurement_status"], "review_color_cast"
+                )
                 with (
-                    patch.object(camera, "load_camera_policy", return_value=POLICY),
+                    patch.object(
+                        camera, "load_camera_policy", return_value=POLICY
+                    ),
                     patch.object(
                         camera,
                         "_correct_masks",

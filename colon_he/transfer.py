@@ -1,7 +1,9 @@
-"""Frozen ImageNet features from up to 24 tissue-bearing H&E fields per ring.
+"""Frozen ImageNet features from up to 24 tissue-bearing H&E fields per
+ring.
 
-MobileNetV3Small architecture/weights: https://keras.io/api/applications/mobilenet/
-The input includes Keras' published [0,255] preprocessing layer.
+MobileNetV3Small architecture/weights:
+https://keras.io/api/applications/mobilenet/ The input includes Keras'
+published [0,255] preprocessing layer.
 """
 
 import hashlib
@@ -11,7 +13,9 @@ import cv2
 import numpy as np
 
 WEIGHT_FILE = (
-    Path(__file__).resolve().parents[1] / "weights" / "mobilenet_v3_small_imagenet.h5"
+    Path(__file__).resolve().parents[1]
+    / "weights"
+    / "mobilenet_v3_small_imagenet.h5"
 )
 KERAS_MD5 = "d3e8ec802a04aa4fc771ee12a9a9b836"
 FEATURE_VERSION = "mobilenet-v3-small-24-fields-v1"
@@ -34,10 +38,14 @@ def load_encoder(path=WEIGHT_FILE):
 
 
 def embedding(rgb, encoder, mpp_x=0.5, mpp_y=0.5):
-    """Choose ordered tissue tiles around the section without seeing predictions."""
+    """Choose ordered tissue tiles around the section without seeing
+    predictions.
+    """
     height, width = rgb.shape[:2]
     img = cv2.resize(
-        rgb, (round(width * mpp_x), round(height * mpp_y)), interpolation=cv2.INTER_AREA
+        rgb,
+        (round(width * mpp_x), round(height * mpp_y)),
+        interpolation=cv2.INTER_AREA,
     )
     h, w = img.shape[:2]
     keep = (img.mean(2) < 227) & (np.ptp(img, axis=2) > 12)
@@ -54,9 +62,16 @@ def embedding(rgb, encoder, mpp_x=0.5, mpp_y=0.5):
     if not coords:
         raise ValueError("Too little tissue to measure a 224 µm field.")
     coords.sort()
-    indexes = np.linspace(0, len(coords) - 1, min(len(coords), 24)).round().astype(int)
+    indexes = (
+        np.linspace(0, len(coords) - 1, min(len(coords), 24))
+        .round()
+        .astype(int)
+    )
     patches = np.stack(
-        [img[y : y + 224, x : x + 224] for _, y, x in (coords[i] for i in indexes)]
+        [
+            img[y : y + 224, x : x + 224]
+            for _, y, x in (coords[i] for i in indexes)
+        ]
     )
     embs = []
     for start in range(0, len(patches), 8):

@@ -13,7 +13,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-WEIGHT_SHA256 = "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3"
+WEIGHT_SHA256 = (
+    "a5d2bec8c874501e136cd6ca0c2773be5680781fba50a837e8b1c420360243a3"
+)
 PATCH = 512
 STRIDE = 300
 TARGET_MPP = 0.5
@@ -21,11 +23,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_gland_model(path=None):
-    """Read the checksum-verified published network, without optimizer state."""
+    """Read the checksum-verified published network, without optimizer
+    state.
+    """
     filename = Path(path) if path else ROOT / "weights" / "gland_unet.hdf5"
     if not filename.is_file():
         raise FileNotFoundError(
-            f"Missing Shan model at {filename}; run python tools/fetch_weights.py."
+            f"Missing Shan model at {filename}; "
+            "run python tools/fetch_weights.py."
         )
     with filename.open("rb") as handle:
         if hashlib.file_digest(handle, "sha256").hexdigest() != WEIGHT_SHA256:
@@ -44,23 +49,32 @@ def load_gland_model(path=None):
 
 
 def _starts(length):
+    """Choose overlapping tile origins that include the last image edge."""
     last = length - PATCH
     return list(range(0, last, STRIDE)) + [last]
 
 
 def gland_scores(rgb, model):
-    """Return uint8 scores aligned to an RGB image at 0.5 micrometres per pixel."""
+    """Return uint8 scores aligned to an RGB image at 0.5 micrometres per
+    pixel.
+    """
     height, width = rgb.shape[:2]
     if rgb.dtype != np.uint8 or rgb.ndim != 3 or rgb.shape[2] != 3:
         raise ValueError("Expected an 8-bit RGB image.")
     if min(height, width) < PATCH:
-        raise ValueError("Provide a colon section at least 256 µm wide and high.")
+        raise ValueError(
+            "Provide a colon section at least 256 µm wide and high."
+        )
     scores = np.zeros((height, width), dtype=np.float64)
     votes = np.zeros((height, width), dtype=np.uint8)
     for x in _starts(width):
         for y in _starts(height):
-            tile = cv2.cvtColor(rgb[y : y + PATCH, x : x + PATCH], cv2.COLOR_RGB2BGR)
-            tile = cv2.normalize(tile, None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8UC3)
+            tile = cv2.cvtColor(
+                rgb[y : y + PATCH, x : x + PATCH], cv2.COLOR_RGB2BGR
+            )
+            tile = cv2.normalize(
+                tile, None, 0, 255, cv2.NORM_MINMAX, cv2.CV_8UC3
+            )
             batch = tile[None].astype(np.float32) / 255.0
             prob = model([batch], training=False).numpy()[0, :, :, 0]
             x0, y0 = 48 if x else 0, 48 if y else 0

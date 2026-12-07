@@ -1,4 +1,4 @@
-"""Measure public IMPC grade coverage and selective accuracy on the frozen test predictions."""
+"""Measure coverage and selective accuracy of public IMPC grades."""
 
 import argparse
 import csv
@@ -21,11 +21,13 @@ from colon_he.glands import ROOT
 
 
 def read_csv(path):
+    """Read the public test or quality-audit table into keyed rows."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def write_csv(path, rows):
+    """Write section or animal coverage results with column names."""
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0])
         writer.writeheader()
@@ -33,9 +35,11 @@ def write_csv(path, rows):
 
 
 def audit_case(data, case, audit, prediction, policy, eligible):
-    """Replay only input sufficiency, camera color and physical field review."""
+    """Replay image sufficiency, color, and physical-field checks."""
     use_bar = bool(
-        audit and audit["ruler_200um_match"] == "1" and audit["approx_um_per_px"]
+        audit
+        and audit["ruler_200um_match"] == "1"
+        and audit["approx_um_per_px"]
     )
     mpp = float(audit["approx_um_per_px"]) if use_bar else None
     path = data / case["image"]
@@ -64,7 +68,9 @@ def audit_case(data, case, audit, prediction, policy, eligible):
         or (audit and actual_hash != audit["source_jpeg_sha256"])
         or prediction["mouse_id"] != case["specimen_id"]
     ):
-        raise ValueError(f"Source or specimen mismatch for {case['observation_id']}.")
+        raise ValueError(
+            f"Source or specimen mismatch for {case['observation_id']}."
+        )
     try:
         evidence = analysis.preflight(path, mpp, fallback_mpp=0.5)
     except analysis.InsufficientImage:
@@ -101,6 +107,7 @@ def audit_case(data, case, audit, prediction, policy, eligible):
 
 
 def model_metrics(rows):
+    """Evaluate epithelial score errors and agreement for eligible rows."""
     if not rows:
         return None
     return evaluate(
@@ -111,6 +118,7 @@ def model_metrics(rows):
 
 
 def summarize(rows):
+    """Compute mouse-level coverage and errors among released grades."""
     mice = []
     for mouse in sorted({r["mouse_id"] for r in rows}):
         sections = [r for r in rows if r["mouse_id"] == mouse]
@@ -138,7 +146,9 @@ def summarize(rows):
         ),
         "reasons": dict(Counter(r["release_reason"] for r in rows)),
         "camera_decisions": dict(
-            Counter(r["camera_decision"] or "preflight_abstained" for r in rows)
+            Counter(
+                r["camera_decision"] or "preflight_abstained" for r in rows
+            )
         ),
         "all_scored": model_metrics(rows),
         "grade_released_only": model_metrics(accepted),
@@ -146,20 +156,28 @@ def summarize(rows):
 
 
 def main(args):
+    """Join predicted grades to quality records and export coverage results."""
     if args.out.exists():
         raise ValueError("Choose a new public-coverage audit directory.")
     model_path = args.weights / "impc_injury.json"
-    frozen = json.loads((args.weights / "impc_freeze.json").read_text(encoding="utf-8"))
+    frozen = json.loads(
+        (args.weights / "impc_freeze.json").read_text(encoding="utf-8")
+    )
     digest = hashlib.sha256(model_path.read_bytes()).hexdigest()
     if digest != frozen["model_sha256"]:
-        raise ValueError("The IMPC grade model differs from its frozen checksum.")
+        raise ValueError(
+            "The IMPC grade model differs from its frozen checksum."
+        )
     model = json.loads(model_path.read_text(encoding="utf-8"))
     policy = camera.load_camera_policy(args.weights)
     predictions = read_csv(args.predictions)
     by_id = {r["sample_id"]: r for r in predictions}
     if not predictions or len(predictions) != len(by_id):
         raise ValueError(
-            "Expected one frozen prediction for each unique eligible observation."
+            (
+                "Expected one frozen prediction for each unique eligible "
+                "observation."
+            )
         )
     mice = {
         r["specimen_id"]
@@ -167,11 +185,18 @@ def main(args):
         if r["split"] == "test"
     }
     cases = [
-        r for r in read_csv(args.data / "files_test.csv") if r["specimen_id"] in mice
+        r
+        for r in read_csv(args.data / "files_test.csv")
+        if r["specimen_id"] in mice
     ]
-    if len(cases) != len(by_id) or {r["observation_id"] for r in cases} != set(by_id):
+    if len(cases) != len(by_id) or {r["observation_id"] for r in cases} != set(
+        by_id
+    ):
         raise ValueError(
-            "Eligible IMPC photo inventory and official scored observations differ."
+            (
+                "Eligible IMPC photo inventory and official scored "
+                "observations differ."
+            )
         )
     audits = {
         r["observation_id"]: r
@@ -180,6 +205,7 @@ def main(args):
     }
 
     def process(case):
+        """Apply the release rules to one prespecified observation."""
         sample = case["observation_id"]
         return audit_case(
             args.data,
@@ -196,7 +222,10 @@ def main(args):
         for row in executor.map(process, cases):
             rows.append(row)
             if len(rows) % 40 == 0:
-                print(f"Audited {len(rows)}/{len(cases)} canonical photos", flush=True)
+                print(
+                    f"Audited {len(rows)}/{len(cases)} canonical photos",
+                    flush=True,
+                )
     mouse_rows, report = summarize(rows)
     report.update(
         quality_version=analysis.VERSION,
@@ -204,8 +233,13 @@ def main(args):
         camera_signature=policy["signature"],
         impc_model_sha256=digest,
         coverage_unit="canonical photo, with two photos per eligible specimen",
-        scale_policy="matched printed 200 µm bar when available; otherwise embedded calibration or 0.5 µm/px fallback",
-        metric_weighting="equal weight per mouse, averaging its available sections",
+        scale_policy=(
+            "matched printed 200 µm bar when available; otherwise "
+            "embedded calibration or 0.5 µm/px fallback"
+        ),
+        metric_weighting=(
+            "equal weight per mouse, averaging its available sections"
+        ),
         original_metric_file=args.predictions.name,
         model_release_eligible=model["release_eligible"],
     )
@@ -220,7 +254,10 @@ def main(args):
         )
         stage.rename(args.out)
     print(
-        f"Released grade on {report['n_grades_released']}/{report['n_photos']} photos",
+        (
+            f"Released grade on {report['n_grades_released']}/"
+            f"{report['n_photos']} photos"
+        ),
         flush=True,
     )
 
@@ -230,7 +267,9 @@ if __name__ == "__main__":
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--weights", type=Path, default=ROOT / "weights")
     parser.add_argument(
-        "--predictions", type=Path, default=ROOT / "reports" / "impc_test_sections.csv"
+        "--predictions",
+        type=Path,
+        default=ROOT / "reports" / "impc_test_sections.csv",
     )
     parser.add_argument(
         "--out", type=Path, default=ROOT / "reports" / "impc_public_coverage"

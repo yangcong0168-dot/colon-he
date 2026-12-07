@@ -1,4 +1,4 @@
-"""Check that the two display layers keep their spatial and color registration."""
+"""Check spatial and color alignment of the two tissue display layers."""
 
 import hashlib
 import io
@@ -15,7 +15,12 @@ from colon_he.web import create_app
 
 
 class DetailView(unittest.TestCase):
-    def test_zero_crypt_review_withholds_area_but_keeps_independent_grade(self):
+    """Check review states, spatial registration and detail controls."""
+
+    def test_zero_crypt_review_withholds_area_but_keeps_independent_grade(
+        self,
+    ):
+        """Retain the epithelial score when the area needs review."""
         with tempfile.TemporaryDirectory() as work:
             key = "b" * 32
             output = Path(work) / key
@@ -23,7 +28,10 @@ class DetailView(unittest.TestCase):
             summary = {
                 "input_name": "example.png",
                 "measurement_status": "review_no_detected_crypts",
-                "qc_flags": ["no_detected_crypts", "review_no_detected_crypts"],
+                "qc_flags": [
+                    "no_detected_crypts",
+                    "review_no_detected_crypts",
+                ],
                 "crypt_area_pct": None,
                 "crypt_area_mm2": 0.0,
                 "mucosa_area_mm2": 0.75,
@@ -34,23 +42,37 @@ class DetailView(unittest.TestCase):
                     "endpoint": "同鼠同张切片的上皮评分",
                 },
             }
-            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            (output / "summary.json").write_text(
+                json.dumps(summary), encoding="utf-8"
+            )
             with create_app(work).test_client() as client:
                 html = client.get("/results/" + key).get_data(as_text=True)
             self.assertNotIn("0.000 / 0.750", html)
             self.assertEqual(html.count(">Needs review<"), 2)
             self.assertIn("2 / 3", html)
-            self.assertIn("the epithelial score for this section of the same mouse", html)
+            self.assertIn(
+                "the epithelial score for this section of the same mouse", html
+            )
             self.assertNotIn("detail-zoom", html)
-            summary.update(measurement_status="review_partial_field", crypt_area_mm2=.2,
-                           unreviewed_crypt_area_pct=26.7, qc_flags=["strong_color_cast_review", "partial_field_below_800um"])
-            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            summary.update(
+                measurement_status="review_partial_field",
+                crypt_area_mm2=0.2,
+                unreviewed_crypt_area_pct=26.7,
+                qc_flags=[
+                    "strong_color_cast_review",
+                    "partial_field_below_800um",
+                ],
+            )
+            (output / "summary.json").write_text(
+                json.dumps(summary), encoding="utf-8"
+            )
             with create_app(work).test_client() as client:
                 partial = client.get("/results/" + key).get_data(as_text=True)
             self.assertEqual(partial.count(">Needs review<"), 2)
             self.assertNotIn("0.200 / 0.750", partial)
 
     def test_scaled_layers_alignment_transparency_and_web_files(self):
+        """Align anisotropic source pixels and serve registered masks."""
         with tempfile.TemporaryDirectory() as work:
             root = Path(work)
             key = "a" * 32
@@ -72,18 +94,25 @@ class DetailView(unittest.TestCase):
                 "mask_size_px": [2700, 600],
                 "mask_mpp_x": 0.5,
                 "mask_mpp_y": 0.5,
-                "input_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
-                "input_name": "input.png",
+                "input_sha256": hashlib.sha256(
+                    source.read_bytes()
+                ).hexdigest(),
+                "input_name": "<section>.png",
                 "qc_flags": [],
                 "crypt_area_pct": 5.0,
                 "crypt_area_mm2": 0.05,
                 "mucosa_area_mm2": 1.0,
                 "injury": {"band": None, "score_z": None},
             }
-            (output / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            (output / "summary.json").write_text(
+                json.dumps(summary), encoding="utf-8"
+            )
             with self.assertRaisesRegex(ValueError, "spatial calibration"):
                 write_detail_layers(
-                    source, output, summary | {"mask_mpp_x": 0.75}, mpp=(1, 0.5)
+                    source,
+                    output,
+                    summary | {"mask_mpp_x": 0.75},
+                    mpp=(1, 0.5),
                 )
             self.assertFalse((output / "detail").exists())
             write_detail_layers(source, output, summary, mpp=(1, 0.5))
@@ -91,7 +120,21 @@ class DetailView(unittest.TestCase):
             base = "/results/" + key
             with create_app(root).test_client() as client:
                 with client.get(base) as response:
-                    self.assertIn("detail-zoom", response.get_data(as_text=True))
+                    markup = response.get_data(as_text=True)
+                    self.assertIn("detail-zoom", markup)
+                    self.assertIn("&lt;section&gt;.png", markup)
+                    self.assertNotIn("<script", markup)
+                with client.get(base + "?zoom=225&opacity=0") as response:
+                    self.assertEqual(response.status_code, 200)
+                    markup = response.get_data(as_text=True)
+                    self.assertIn('style="width:225%"', markup)
+                    self.assertIn('style="opacity:0"', markup)
+                    self.assertIn('id="detail-view" open=', markup)
+                for query in ("zoom=3000", "opacity=bogus", "opacity=-5"):
+                    with self.subTest(query=query):
+                        self.assertEqual(
+                            client.get(f"{base}?{query}").status_code, 400
+                        )
                 with client.get(base + "/detail/source.jpg") as response:
                     self.assertEqual(response.mimetype, "image/jpeg")
                     with Image.open(io.BytesIO(response.data)) as image:
@@ -107,12 +150,16 @@ class DetailView(unittest.TestCase):
                         self.assertEqual(
                             layer.getpixel((1660, 215)), (247, 177, 37, 255)
                         )
-                        self.assertEqual(layer.getpixel((890, 225)), (0, 108, 125, 255))
+                        self.assertEqual(
+                            layer.getpixel((890, 225)), (0, 108, 125, 255)
+                        )
                         self.assertEqual(layer.getpixel((40, 25))[3], 0)
                 self.assertEqual(
                     client.get(base + "/detail/summary.json").status_code, 404
                 )
-                self.assertEqual(client.get(base + "/source.jpg").status_code, 404)
+                self.assertEqual(
+                    client.get(base + "/source.jpg").status_code, 404
+                )
 
 
 if __name__ == "__main__":

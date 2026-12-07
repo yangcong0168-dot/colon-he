@@ -1,4 +1,6 @@
-"""Publish quality-checked murine H&E measurements while retaining raw scores for audit."""
+"""Publish quality-checked murine H&E measurements while retaining raw
+scores for audit.
+"""
 
 import hashlib
 import json
@@ -31,11 +33,13 @@ QUALITY_SIGNATURE = hashlib.sha256(
 
 
 def _size(width, height):
+    """Scale preview dimensions proportionally without enlarging the image."""
     ratio = min(1.0, PREVIEW / max(width, height))
     return max(1, round(width * ratio)), max(1, round(height * ratio))
 
 
 def _slide_preview(path, mpp, fallback):
+    """Read a calibrated, memory-bounded thumbnail from a whole-slide image."""
     import openslide
 
     with openslide.OpenSlide(str(path)) as slide:
@@ -63,14 +67,21 @@ def _slide_preview(path, mpp, fallback):
             rgba = slide.read_region((0, round(y * ds)), level, (lw, 1))
             row = Image.new("RGB", rgba.size, "white")
             row.paste(rgba, mask=rgba.getchannel("A"))
-            result[iy] = np.asarray(row.resize((ow, 1), Image.Resampling.BOX))[0]
+            result[iy] = np.asarray(row.resize((ow, 1), Image.Resampling.BOX))[
+                0
+            ]
         return result
 
 
 def _preview(path, mpp, fallback):
+    """Read an oriented RGB preview after checking format and physical
+    scale.
+    """
     suffix = path.suffix.lower()
     if suffix not in image_input.FORMATS:
-        raise ValueError("Use a color H&E image in PNG, JPEG, TIFF, SVS or NDPI format.")
+        raise ValueError(
+            "Use a color H&E image in PNG, JPEG, TIFF, SVS or NDPI format."
+        )
     if suffix in {".svs", ".ndpi"}:
         return _slide_preview(path, mpp, fallback)
     with Image.open(path) as im:
@@ -79,15 +90,20 @@ def _preview(path, mpp, fallback):
                 import tifffile
 
                 with tifffile.TiffFile(path) as tf:
-                    pyramid = len(tf.series) == 1 and len(tf.series[0].levels) > 1
+                    pyramid = (
+                        len(tf.series) == 1 and len(tf.series[0].levels) > 1
+                    )
                 if pyramid:
                     return _slide_preview(path, mpp, fallback)
-            raise ValueError("This file contains multiple frames. Export one color section.")
+            raise ValueError(
+                "This file contains multiple frames. Export one color section."
+            )
         if im.mode not in {"RGB", "RGBA"}:
             raise ValueError("A color brightfield H&E image is required.")
         if im.width * im.height > image_input.MAX_RASTER_PIXELS:
             raise ValueError(
-                "The raster image is too large. Export a single calibrated colon ring or use a pyramidal slide."
+                "The raster image is too large. Export a single calibrated "
+                "colon ring or use a pyramidal slide."
             )
         mx, my, _ = image_input._scale(
             image_input._raster_calibration(im), mpp, fallback
@@ -108,13 +124,18 @@ def _preview(path, mpp, fallback):
 
 
 def tissue_evidence(rgb):
-    """Measure spatially distributed stained texture independently of model predictions."""
+    """Measure spatially distributed stained texture independently of
+    model predictions.
+    """
     h, w = rgb.shape[:2]
     glass = camera.bright_glass(rgb)
     values = rgb.astype(np.float32)
     smooth = cv2.GaussianBlur(values, (0, 0), CRITERIA["gaussian_sigma"])
     darker = np.max(glass - values, axis=2) >= CRITERIA["min_color_deficit"]
-    textured = np.max(np.abs(values - smooth), axis=2) >= CRITERIA["min_local_residual"]
+    textured = (
+        np.max(np.abs(values - smooth), axis=2)
+        >= CRITERIA["min_local_residual"]
+    )
     region = np.ones((h, w), dtype=bool)
     ry, rx = max(1, round(h * 0.01)), max(1, round(w * 0.01))
     region[:ry] = region[-ry:] = False
@@ -129,7 +150,8 @@ def tissue_evidence(rgb):
             eligible = int(region[ix].sum())
             if (
                 eligible
-                and positive[ix].sum() / eligible >= CRITERIA["min_cell_fraction"]
+                and positive[ix].sum() / eligible
+                >= CRITERIA["min_cell_fraction"]
             ):
                 cells += 1
     return {
@@ -145,7 +167,9 @@ def tissue_evidence(rgb):
 
 
 def grade_disposition(size, mx, my, decision):
-    """Return geometry/color grade eligibility, independent of trained predictions."""
+    """Return geometry/color grade eligibility, independent of trained
+    predictions.
+    """
     width, height = size
     short_um = min(width * mx, height * my)
     partial = short_um < MIN_RING_UM
@@ -166,6 +190,9 @@ def grade_disposition(size, mx, my, decision):
 
 
 def _public_scores(result, quality):
+    """Apply field and color checks to scores while retaining raw
+    predictions.
+    """
     dispositions = grade_disposition(
         result["source_size_px"],
         result["source_mpp_x"],
@@ -173,7 +200,8 @@ def _public_scores(result, quality):
         result["camera_color"]["decision"],
     )
     quality.update(
-        **dispositions, acquisition_measurement_status=result["measurement_status"]
+        **dispositions,
+        acquisition_measurement_status=result["measurement_status"],
     )
     partial = dispositions["partial_field"]
     if partial:
@@ -182,7 +210,10 @@ def _public_scores(result, quality):
     if reason := dispositions["shan_withheld_reason"]:
         result["raw_shan_injury"] = result["injury"]
         result["injury"] = {"status": reason, "score_z": None, "band": None}
-    if dispositions["impc_withheld_reason"] and "impc_epithelial_injury" in result:
+    if (
+        dispositions["impc_withheld_reason"]
+        and "impc_epithelial_injury" in result
+    ):
         result["raw_impc_epithelial_injury"] = result["impc_epithelial_injury"]
         result["impc_epithelial_injury"] = {
             "status": dispositions["impc_withheld_reason"],
@@ -190,9 +221,9 @@ def _public_scores(result, quality):
             "grade": None,
         }
     quality["public_shan_status"] = result["injury"].get("status")
-    quality["public_impc_status"] = result.get("impc_epithelial_injury", {}).get(
-        "status"
-    )
+    quality["public_impc_status"] = result.get(
+        "impc_epithelial_injury", {}
+    ).get("status")
 
 
 class InsufficientImage(ValueError):
@@ -200,38 +231,58 @@ class InsufficientImage(ValueError):
 
 
 def preflight(path, mpp=None, fallback_mpp=None):
-    """Check source format, physical scale and distributed tissue before model inference."""
+    """Check source format, physical scale and distributed tissue before
+    model inference.
+    """
     try:
         preview = _preview(Path(path), mpp, fallback_mpp)
     except ValueError as err:
         message = str(err)
         if "field is smaller" in message.lower():
-            raise ValueError(f"The field is too small for the model. {message}") from err
+            raise ValueError(
+                f"The field is too small for the model. {message}"
+            ) from err
         if "field exceeds" in message.lower():
-            raise ValueError(f"The field is too large. Select a single colon ring. {message}") from err
+            raise ValueError(
+                "The field is too large. "
+                f"Select a single colon ring. {message}"
+            ) from err
         if any(
             word in message.lower()
             for word in ("scale", "pixel size", "calibration", "pixel scale")
         ):
             raise ValueError(
-                f"Check the source pixel size (µm/px) and the embedded calibration. {message}"
+                "Check the source pixel size (µm/px) and "
+                f"the embedded calibration. {message}"
             ) from err
         raise
     evidence = tissue_evidence(preview)
     if not evidence["sufficient"]:
         raise InsufficientImage(
-            "Too little stained tissue texture is visible for reliable analysis. Upload a clear H&E image of a colon section."
+            "Too little stained tissue texture is visible for reliable "
+            "analysis. Upload a clear H&E image of a colon section."
         )
     return evidence
 
 
 def analyze(
-    path, destination, *, mpp=None, fallback_mpp=None, weights=None, display_name=None
+    path,
+    destination,
+    *,
+    mpp=None,
+    fallback_mpp=None,
+    weights=None,
+    display_name=None,
 ):
-    """Release measurements only after score-independent image and acquisition checks."""
+    """Release measurements only after score-independent image and
+    acquisition checks.
+    """
     path, destination = Path(path), Path(destination)
     if destination.exists():
-        raise ValueError("The output directory already exists. Choose a new results directory.")
+        raise ValueError(
+            "The output directory already exists. Choose a new results "
+            "directory."
+        )
     initial_stat = path.stat()
     evidence = preflight(path, mpp, fallback_mpp)
     current_stat = path.stat()
@@ -246,7 +297,10 @@ def analyze(
         current_stat.st_size,
         current_stat.st_mtime_ns,
     ):
-        raise ValueError("The image changed during quality checks. Select a stable source file.")
+        raise ValueError(
+            "The image changed during quality checks. Select a stable "
+            "source file."
+        )
     with path.open("rb") as source:
         source_hash = hashlib.file_digest(source, "sha256").hexdigest()
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -261,7 +315,10 @@ def analyze(
             display_name=display_name,
         )
         if result["input_sha256"] != source_hash:
-            raise ValueError("The image changed during analysis. Restart with a stable source file.")
+            raise ValueError(
+                "The image changed during analysis. Restart with a stable "
+                "source file."
+            )
         quality = {
             "version": VERSION,
             "precheck": evidence,
@@ -276,6 +333,9 @@ def analyze(
             json.dumps(result, indent=2, allow_nan=False), encoding="utf-8"
         )
         if destination.exists():
-            raise ValueError("The output directory was created during analysis. Choose a new results directory.")
+            raise ValueError(
+                "The output directory was created during analysis. Choose a "
+                "new results directory."
+            )
         stage.rename(destination)
     return result

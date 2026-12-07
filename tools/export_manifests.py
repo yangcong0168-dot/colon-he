@@ -1,4 +1,4 @@
-"""Publish image identifiers, sources, quality decisions and original-scale labels after testing."""
+"""Export post-test sources, quality decisions, and original-scale scores."""
 
 import argparse
 import csv
@@ -8,11 +8,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def rows(path):
+    """Read study metadata without altering the source identifiers."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def write(path, data):
+    """Write the exported section records and their original field names."""
     with path.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(data[0]))
         writer.writeheader()
@@ -20,18 +22,23 @@ def write(path, data):
 
 
 def run(data, output):
+    """Publish the IMPC and Shan inventories after their test results exist."""
     if (
         not (ROOT / "reports/impc_test.json").is_file()
         or not (ROOT / "reports/grade_test.json").is_file()
     ):
         raise ValueError(
-            "Complete both independent evaluations before publishing held-out labels."
+            (
+                "Complete both independent evaluations before publishing "
+                "held-out labels."
+            )
         )
     output.mkdir(parents=True, exist_ok=True)
     base = data / "impc"
     good = {r["specimen_id"] for r in rows(base / "eligible_mice.csv")}
     excluded = {
-        r["specimen_id"]: r["reason"] for r in rows(base / "excluded_media_mice.csv")
+        r["specimen_id"]: r["reason"]
+        for r in rows(base / "excluded_media_mice.csv")
     }
     paired = {
         r["observation_id"]: r
@@ -112,7 +119,8 @@ def run(data, output):
                     grouping="rounded_epithelial_score",
                     value=grade,
                     n=sum(
-                        math.floor(float(r["epithelial_score_0_3"]) + 0.5) == grade
+                        math.floor(float(r["epithelial_score_0_3"]) + 0.5)
+                        == grade
                         for r in subset
                     ),
                 )

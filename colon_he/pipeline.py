@@ -1,4 +1,6 @@
-"""Single-image entry point for automatic mucosa, crypt and epithelial injury analysis."""
+"""Single-image entry point for automatic mucosa, crypt and epithelial
+injury analysis.
+"""
 
 import argparse
 import csv
@@ -22,6 +24,9 @@ from .transfer import load_encoder
 
 @lru_cache(maxsize=2)
 def _models(weights):
+    """Load and cache the configured crypt and mucosa models for a weight
+    set.
+    """
     config = json.loads((weights / "gland_settings.json").read_text())
     mucosa = load_mucosa_model(weights / "mucosa_model.json")
     if config.get("deployed_backend", "shan") == "independent":
@@ -35,6 +40,7 @@ def _models(weights):
 
 @lru_cache(maxsize=1)
 def _transfer(weights):
+    """Cache the image encoder used for relative injury estimation."""
     return load_encoder(weights / "mobilenet_v3_small_imagenet.h5")
 
 
@@ -54,18 +60,24 @@ def model_signature(weights):
 
 
 def preview(rgb, mucosa, crypt, path):
-    """Save the original image alongside a lightly shaded, physically aligned overlay."""
+    """Save the original image alongside a lightly shaded, physically
+    aligned overlay.
+    """
     h, w = rgb.shape[:2]
     ratio = min(1, 800 / w, 820 / h)
     size = (max(1, round(w * ratio)), max(1, round(h * ratio)))
     raw = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
     overlay = raw.copy()
-    mm = cv2.resize(mucosa.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
-    cc = cv2.resize(crypt.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST)
-    fg = cc.astype(bool)
-    overlay[fg] = np.round(0.58 * overlay[fg] + 0.42 * np.array([247, 177, 37])).astype(
-        np.uint8
+    mm = cv2.resize(
+        mucosa.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST
     )
+    cc = cv2.resize(
+        crypt.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST
+    )
+    fg = cc.astype(bool)
+    overlay[fg] = np.round(
+        0.58 * overlay[fg] + 0.42 * np.array([247, 177, 37])
+    ).astype(np.uint8)
     contours, _ = cv2.findContours(mm, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     cv2.drawContours(overlay, contours, -1, (0, 108, 125), 2, cv2.LINE_AA)
     frame = np.full((size[1] + 40, 2 * size[0] + 12, 3), 255, np.uint8)
@@ -95,7 +107,9 @@ def preview(rgb, mucosa, crypt, path):
 
 
 def components(mask, mx, my, destination):
-    """Count binary components; merged or cut components need not be whole crypts."""
+    """Count binary components; merged or cut components need not be whole
+    crypts.
+    """
     n, _, stats, centers = cv2.connectedComponentsWithStats(
         mask.astype(np.uint8), connectivity=8
     )
@@ -126,9 +140,17 @@ def components(mask, mx, my, destination):
 
 
 def analyze(
-    path, destination, *, mpp=None, fallback_mpp=None, weights=None, display_name=None
+    path,
+    destination,
+    *,
+    mpp=None,
+    fallback_mpp=None,
+    weights=None,
+    display_name=None,
 ):
-    """Read one section, run the frozen models, and publish a verified result folder."""
+    """Read one section, run the frozen models, and publish a verified
+    result folder.
+    """
     path = Path(path)
     destination = Path(destination)
     if destination.exists():
@@ -165,7 +187,8 @@ def analyze(
     if mucosa[[0, -1], :].any() or mucosa[:, [0, -1]].any():
         warnings.append("mucosa_on_image_edge")
     # Grade directly from H&E. A failed mucosal segmentation can occur in
-    # severely damaged tissue and must not automatically censor its injury score.
+    # severely damaged tissue and must not automatically censor its injury
+    # score.
     try:
         injury = image_injury(
             rgb, mx, my, weights / "injury.json", lambda: _transfer(weights)
@@ -173,7 +196,11 @@ def analyze(
     except ValueError as err:
         if "tissue" not in str(err).lower():
             raise
-        injury = {"status": "insufficient_tissue", "band": None, "score_z": None}
+        injury = {
+            "status": "insufficient_tissue",
+            "band": None,
+            "score_z": None,
+        }
         warnings.append("insufficient_tissue_for_grade")
     official_grade = None
     if (weights / "impc_injury.json").is_file():
@@ -209,10 +236,14 @@ def analyze(
         "mask_size_px": [rgb.shape[1], rgb.shape[0]],
         "mask_mpp_x": mx,
         "mask_mpp_y": my,
-        "measurement_status": "available" if mucosa_area else "no_detected_mucosa",
+        "measurement_status": "available"
+        if mucosa_area
+        else "no_detected_mucosa",
         "mucosa_area_mm2": mucosa_area,
         "crypt_area_mm2": crypt_area,
-        "crypt_area_pct": 100 * crypt_area / mucosa_area if mucosa_area else None,
+        "crypt_area_pct": 100 * crypt_area / mucosa_area
+        if mucosa_area
+        else None,
         "gland_backend": backend,
         "gland_threshold_u8_strict_gt": cutoff,
         "injury": injury,
@@ -228,7 +259,9 @@ def analyze(
         stage = Path(tmp) / "result"
         stage.mkdir()
         for name, mask in (("mucosa_mask", mucosa), ("crypt_mask", crypt)):
-            Image.fromarray(mask.astype(np.uint8) * 255).save(stage / f"{name}.png")
+            Image.fromarray(mask.astype(np.uint8) * 255).save(
+                stage / f"{name}.png"
+            )
         res["crypt_component_count"] = components(
             crypt, mx, my, stage / "crypt_components.csv"
         )
@@ -241,6 +274,9 @@ def analyze(
 
 
 def main():
+    """Run the frozen single-ring pipeline with the supplied image and
+    scale.
+    """
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path)
     p.add_argument("--out", type=Path, required=True)

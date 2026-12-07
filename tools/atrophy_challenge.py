@@ -1,4 +1,4 @@
-"""Cross-fit two affected original development mice, with manual mucosal ROI."""
+"""Cross-fit two affected mice using manually outlined mucosa."""
 
 import argparse
 import gc
@@ -10,8 +10,7 @@ from pathlib import Path
 
 import cv2
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "3")
 os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
@@ -24,7 +23,11 @@ ATTRS = ("atropic", "atropic_light", "atropic_severe")
 STEPS = 720
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
 def lock(a):
+    """Seal the two-mouse atrophy cohort and cross-fitting protocol."""
     from colon_he.glands import WEIGHT_SHA256
 
     if (a.out / "protocol.json").exists():
@@ -42,7 +45,12 @@ def lock(a):
             "sample_id": record["sample_id"],
             "original_split": record["split"],
         }
-        for field in ("image", "gland_annotation", "gland_mask", "mucosa_mask"):
+        for field in (
+            "image",
+            "gland_annotation",
+            "gland_mask",
+            "mucosa_mask",
+        ):
             item[field] = record[field]
             item[field + "_sha256"] = record[field + "_sha256"]
         selected.append(item)
@@ -70,14 +78,47 @@ def lock(a):
                 }
                 for m in HELD
             },
-            "fit": "From-scratch independent five-level 8-input U-Net, seed 317021 for each fold, 720 fixed Adam cosine updates, 4 manual 192x192 patches per step, 1 um/pixel. Same standard historical challenger train_model, augmentation and tissue-conditional supervised loss. No weak labels, pretraining, checkpoint selection or threshold tuning. Freeze both complete models before any challenge evaluation.",
-            "reference": "0.5 um native pixels. Threshold scores strictly >127; both predicted and manual gland pixels intersect the original manual mucosa. Each source gland_anno.json polygon independently intersects this same manual gland union. Read all original source attributes; additionally report atropic, atropic_light, atropic_severe separately and combined, even if zero. Per true polygon, report exact zero overlap and coverage >=50%. Count all eligible polygons and report empty polygons.",
-            "report": "Per animal, pool native TP/FP/FN across its sections for Dice, sensitivity, precision; report signed and absolute native section area errors. Tabulate gland coverage by mouse and original attribute. Also report section-average mouse metrics and descriptive equal-mouse means; no claim of population precision or external validation from two selected affected mice. A separate fixed Shan prediction uses the very same manual mucosa; published training overlap is possible. Reused development data cannot select a deployment model.",
+            "fit": (
+                "From-scratch independent five-level 8-input U-Net, seed "
+                "317021 for each fold, 720 fixed Adam cosine updates, 4 "
+                "manual 192x192 patches per step, 1 um/pixel. Same "
+                "standard historical challenger train_model, "
+                "augmentation and tissue-conditional supervised loss. No "
+                "weak labels, pretraining, checkpoint selection or "
+                "threshold tuning. Freeze both complete models before "
+                "any challenge evaluation."
+            ),
+            "reference": (
+                "0.5 um native pixels. Threshold scores strictly >127; "
+                "both predicted and manual gland pixels intersect the "
+                "original manual mucosa. Each source gland_anno.json "
+                "polygon independently intersects this same manual gland "
+                "union. Read all original source attributes; "
+                "additionally report atropic, atropic_light, "
+                "atropic_severe separately and combined, even if zero. "
+                "Per true polygon, report exact zero overlap and "
+                "coverage >=50%. Count all eligible polygons and report "
+                "empty polygons."
+            ),
+            "report": (
+                "Per animal, pool native TP/FP/FN across its sections "
+                "for Dice, sensitivity, precision; report signed and "
+                "absolute native section area errors. Tabulate gland "
+                "coverage by mouse and original attribute. Also report "
+                "section-average mouse metrics and descriptive "
+                "equal-mouse means; no claim of population precision or "
+                "external validation from two selected affected mice. A "
+                "separate fixed Shan prediction uses the very same "
+                "manual mucosa; published training overlap is possible. "
+                "Reused development data cannot select a deployment "
+                "model."
+            ),
         },
     )
 
 
 def checked_manifest(a):
+    """Verify the sealed manifest digest before returning its sections."""
     proto = json.loads((a.out / "protocol.json").read_text(encoding="utf8"))
     if digest(a.out / "development_manifest.csv") != proto["manifest_sha256"]:
         raise ValueError("Locked panel changed.")
@@ -85,13 +126,16 @@ def checked_manifest(a):
 
 
 def fit(a):
+    """Fit each atrophy fold without the sections of its held-out mouse."""
     from colon_he.crypt_challenger import TARGET_MPP, THRESHOLD, VERSION
     from colon_he.mucosa_context import save_network
     from train_crypt_challenger import tf, train_model, training_sections
 
     protocol, records = checked_manifest(a)
     if (a.out / "freeze.json").exists() or any(a.weights.glob("hold_*.npz")):
-        raise FileExistsError("Use a new scratch location for a fresh challenge.")
+        raise FileExistsError(
+            "Use a new scratch location for a fresh challenge."
+        )
     a.weights.mkdir(parents=True, exist_ok=True)
     cv2.setNumThreads(1)
     hashes = {}
@@ -102,7 +146,9 @@ def fit(a):
                 continue
             for field in ("image", "gland_mask", "mucosa_mask"):
                 if digest(a.data / r[field]) != r[field + "_sha256"]:
-                    raise ValueError(f"Source differs in {r['sample_id']}: {field}")
+                    raise ValueError(
+                        f"Source differs in {r['sample_id']}: {field}"
+                    )
         train = training_sections(
             a.data / "manual", ("train", "val"), allowed_mice=allowed
         )
@@ -145,6 +191,7 @@ def fit(a):
 
 
 def pixel_metrics(tp, fp, fn):
+    """Compute Dice, sensitivity, and precision from pixel counts."""
     return {
         "dice": 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 1.0,
         "sensitivity": tp / (tp + fn) if tp + fn else None,
@@ -153,6 +200,7 @@ def pixel_metrics(tp, fp, fn):
 
 
 def polygon_counts(rows):
+    """Count eligible manual polygons and their overlap with predictions."""
     eligible = [r for r in rows if r["reference_pixels"]]
     miss = sum(r["overlapping_prediction_pixels"] == 0 for r in eligible)
     half = sum(
@@ -171,6 +219,7 @@ def polygon_counts(rows):
 
 
 def evaluate(a):
+    """Compare frozen fold predictions with manual outlines and the teacher."""
     from audit_crypt_polygons import polygon_measurements
     from colon_he.crypt_challenger import (
         crypt_challenger_scores,
@@ -185,7 +234,9 @@ def evaluate(a):
     if digest(a.out / "protocol.json") != freeze["protocol_sha256"] or set(
         freeze["both_model_sha256"]
     ) != set(HELD):
-        raise ValueError("Both frozen folds and original protocol are required.")
+        raise ValueError(
+            "Both frozen folds and original protocol are required."
+        )
     if (a.out / "summary.json").exists():
         raise FileExistsError("Evaluation already completed.")
     if digest(a.teacher) != protocol["published_teacher_sha256"]:
@@ -194,6 +245,7 @@ def evaluate(a):
     published = None
 
     def get_teacher():
+        """Load the published gland network on its first use."""
         nonlocal published
         if published is None:
             published = load_gland_model(a.teacher)
@@ -215,9 +267,16 @@ def evaluate(a):
         m = r["mouse"]
         if m not in HELD:
             continue
-        for field in ("image", "gland_annotation", "gland_mask", "mucosa_mask"):
+        for field in (
+            "image",
+            "gland_annotation",
+            "gland_mask",
+            "mucosa_mask",
+        ):
             if digest(a.data / r[field]) != r[field + "_sha256"]:
-                raise ValueError(f"Reference changed in {r['sample_id']}, {field}")
+                raise ValueError(
+                    f"Reference changed in {r['sample_id']}, {field}"
+                )
         folder = (a.data / r["image"]).parent
         rgb, glands, mucosa = raw_section(folder)
         target = glands & mucosa
@@ -231,7 +290,11 @@ def evaluate(a):
                 score = cached_scores(folder, a.cache, get_teacher)
             pred = (score > 127) & mucosa
             tp = int((pred & target).sum())
-            nref, npred, area = int(target.sum()), int(pred.sum()), int(mucosa.sum())
+            nref, npred, area = (
+                int(target.sum()),
+                int(pred.sum()),
+                int(mucosa.sum()),
+            )
             fp, fn = npred - tp, nref - tp
             group = {"model": name, "mouse_id": m, "sample_id": r["sample_id"]}
             delta = (npred - nref) * 0.5**2 / 1e6
@@ -248,24 +311,35 @@ def evaluate(a):
                 }
             )
             polygons.extend(
-                {**group, **p} for p in polygon_measurements(outlines, target, pred)
+                {**group, **p}
+                for p in polygon_measurements(outlines, target, pred)
             )
         print("Evaluated both models on", r["sample_id"], flush=True)
     write_csv(a.out / "sections.csv", sections)
     write_csv(a.out / "polygons.csv", polygons)
-    attributes = sorted({r["original_attribute"] for r in polygons} | set(ATTRS))
+    attributes = sorted(
+        {r["original_attribute"] for r in polygons} | set(ATTRS)
+    )
     by_attribute = []
     animals = []
     for name in ("heldout_mouse_unet", "published_shan"):
         for m in HELD:
-            sel = [r for r in polygons if r["model"] == name and r["mouse_id"] == m]
+            sel = [
+                r
+                for r in polygons
+                if r["model"] == name and r["mouse_id"] == m
+            ]
             for attr in [*attributes, "ALL_ATROPIC", "ALL"]:
                 if attr == "ALL":
                     source = sel
                 elif attr == "ALL_ATROPIC":
-                    source = [r for r in sel if r["original_attribute"] in ATTRS]
+                    source = [
+                        r for r in sel if r["original_attribute"] in ATTRS
+                    ]
                 else:
-                    source = [r for r in sel if r["original_attribute"] == attr]
+                    source = [
+                        r for r in sel if r["original_attribute"] == attr
+                    ]
                 by_attribute.append(
                     {
                         "model": name,
@@ -274,7 +348,11 @@ def evaluate(a):
                         **polygon_counts(source),
                     }
                 )
-            group = [r for r in sections if r["model"] == name and r["mouse_id"] == m]
+            group = [
+                r
+                for r in sections
+                if r["model"] == name and r["mouse_id"] == m
+            ]
             pooled = [
                 sum(r[x] for r in group)
                 for x in ("true_positive", "false_positive", "false_negative")
@@ -297,7 +375,10 @@ def evaluate(a):
                     "true_positive": pooled[0],
                     "false_positive": pooled[1],
                     "false_negative": pooled[2],
-                    **{f"pooled_{k}": v for k, v in pixel_metrics(*pooled).items()},
+                    **{
+                        f"pooled_{k}": v
+                        for k, v in pixel_metrics(*pooled).items()
+                    },
                     **means,
                 }
             )
@@ -305,7 +386,9 @@ def evaluate(a):
     write_csv(a.out / "by_mouse_and_attribute.csv", by_attribute)
     end = {
         "utc": datetime.now(UTC).isoformat(),
-        "evaluation": "Crypt predictions evaluated only inside manually outlined mucosa.",
+        "evaluation": (
+            "Crypt predictions evaluated only inside manually outlined mucosa."
+        ),
         "mice": 2,
         "sections": len(sections) // 2,
         "native_mpp": 0.5,
@@ -339,14 +422,21 @@ def evaluate(a):
 
 
 def main():
+    """Dispatch the selected cohort-locking, fitting, or evaluation stage."""
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("phase", choices=("lock", "fit", "evaluate"))
-    cli.add_argument("--data", type=Path, default=ROOT.parent / "colon_data/shan")
-    cli.add_argument("--out", type=Path, default=ROOT / "reports/atrophy_challenge")
+    cli.add_argument(
+        "--data", type=Path, default=ROOT.parent / "colon_data/shan"
+    )
+    cli.add_argument(
+        "--out", type=Path, default=ROOT / "reports/atrophy_challenge"
+    )
     cli.add_argument(
         "--weights", type=Path, default=ROOT / "weights/research/atrophy_loo"
     )
-    cli.add_argument("--teacher", type=Path, default=ROOT / "weights/gland_unet.hdf5")
+    cli.add_argument(
+        "--teacher", type=Path, default=ROOT / "weights/gland_unet.hdf5"
+    )
     cli.add_argument("--cache", type=Path, default=ROOT / ".cache")
     args = cli.parse_args()
     if args.phase == "lock":

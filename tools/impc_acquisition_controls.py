@@ -1,4 +1,6 @@
-"""Compare simple acquisition predictors to the published-image estimator on development mice."""
+"""Compare simple acquisition predictors to the published-image estimator
+on development mice.
+"""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def optics(path):
     # Only six nonspatial color summaries are retained. The brightest material
     # can include pale tissue in a tightly cropped photograph.
+    """Measure the median and dispersion of the bright background in RGB."""
     with Image.open(path) as source:
         source.draft("RGB", (480, 360))
         pixels = np.asarray(
@@ -34,6 +37,7 @@ def optics(path):
 
 
 def encode(meta, names):
+    """Encode section number and acquisition dates as indicator variables."""
     return np.array(
         [
             [float(row["section"] == "2")]
@@ -44,6 +48,9 @@ def encode(meta, names):
 
 
 def run(folder, report):
+    """Fit acquisition controls on training mice and evaluate validation
+    photos.
+    """
     train, val = (read_rows(folder, split) for split in ("train", "val"))
     if set(r["mouse_id"] for r in train) & set(r["mouse_id"] for r in val):
         raise ValueError("Development splits overlap.")
@@ -51,7 +58,9 @@ def run(folder, report):
     for rows in (train, val):
         with ThreadPoolExecutor(max_workers=5) as pool:
             optical.append(
-                np.stack(list(pool.map(optics, [folder / r["image"] for r in rows])))
+                np.stack(
+                    list(pool.map(optics, [folder / r["image"] for r in rows]))
+                )
             )
     dates = sorted({r["experiment_date"][:10] for r in train})
     date_train, date_val = (encode(rows, dates) for rows in (train, val))
@@ -59,7 +68,8 @@ def run(folder, report):
         np.array([r["mouse_id"] for r in rows]) for rows in (train, val)
     )
     y_train, y_val = (
-        np.array([float(r["epithelium"]) for r in rows]) for rows in (train, val)
+        np.array([float(r["epithelium"]) for r in rows])
+        for rows in (train, val)
     )
     results = {}
     detail = [
@@ -88,9 +98,20 @@ def run(folder, report):
             row[label] = float(pred)
     report.mkdir(parents=True, exist_ok=False)
     doc = dict(
-        scope="Post-selection acquisition control. Fit on 441 original train mice and evaluate on 139 original validation mice. No primary test input or score accessed.",
-        bright_field_color="RGB channel medians and median absolute deviations across the brightest 2% of central pixels; no spatial features or tissue patches. May include pale tissue.",
-        recorded_date_section="Training-date one-hot indicators plus section 1/2. Unknown dates have all date indicators set to zero.",
+        scope=(
+            "Post-selection acquisition control. Fit on 441 original train "
+            "mice and evaluate on 139 original validation mice. No primary "
+            "test input or score accessed."
+        ),
+        bright_field_color=(
+            "RGB channel medians and median absolute deviations across the "
+            "brightest 2% of central pixels; no spatial features or tissue "
+            "patches. May include pale tissue."
+        ),
+        recorded_date_section=(
+            "Training-date one-hot indicators plus section 1/2. Unknown dates "
+            "have all date indicators set to zero."
+        ),
         penalty=100.0,
         training_mice=len(set(ids_train)),
         validation_mice=len(set(ids_val)),
@@ -99,7 +120,9 @@ def run(folder, report):
     (report / "results.json").write_text(
         json.dumps(doc, indent=2, allow_nan=False), encoding="utf-8"
     )
-    with (report / "sections.csv").open("w", newline="", encoding="utf-8") as stream:
+    with (report / "sections.csv").open(
+        "w", newline="", encoding="utf-8"
+    ) as stream:
         writer = csv.DictWriter(stream, fieldnames=detail[0])
         writer.writeheader()
         writer.writerows(detail)

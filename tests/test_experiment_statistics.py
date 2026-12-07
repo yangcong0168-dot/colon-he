@@ -8,7 +8,12 @@ from colon_he import experiment_statistics, statistics
 
 
 class ExportedStatistics(unittest.TestCase):
+    """Check the standalone mouse-level statistics export."""
+
     def test_atomic_publication_preserves_result_bytes_and_conflict(self):
+        """Verify atomic output and handling of an existing result
+        directory.
+        """
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)
             manifest = root / "inputs.csv"
@@ -31,17 +36,25 @@ class ExportedStatistics(unittest.TestCase):
                         ),
                         encoding="utf-8",
                     )
-                    writer.writerow([str(i), "A" if i < 3 else "B", source.name])
-            expected = statistics.summarize_experiment(manifest, root / "original")
+                    writer.writerow(
+                        [str(i), "A" if i < 3 else "B", source.name]
+                    )
+            expected = statistics.summarize_experiment(
+                manifest, root / "original"
+            )
             actual = experiment_statistics.summarize_experiment(
                 manifest, root / "shared"
             )
             self.assertEqual(expected, actual)
-            self.assertEqual(actual["two_group_comparison"]["p_two_sided"], 0.1)
+            self.assertEqual(
+                actual["two_group_comparison"]["p_two_sided"], 0.1
+            )
             for name in ("mice.csv", "comparison.json"):
                 self.assertEqual(
                     (root / "original" / name).read_bytes(),
                     (root / "shared" / name).read_bytes(),
                 )
             with self.assertRaisesRegex(ValueError, "new output"):
-                experiment_statistics.summarize_experiment(manifest, root / "shared")
+                experiment_statistics.summarize_experiment(
+                    manifest, root / "shared"
+                )

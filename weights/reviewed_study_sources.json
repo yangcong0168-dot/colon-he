@@ -1,0 +1,66 @@
+{
+  "baseline_commit": "ed252c4d8597683a686dcf3d7fb6165bea6c76f6",
+  "hash_convention": "SHA-256 of UTF-8 Python source with LF line endings.",
+  "files": {
+    "colon_he/crypt_challenger.py": {
+      "original_sha256": "3cf38256f3bab28e397bea58fa46b71bde9c4597fffd24bdbefc268bce860283",
+      "reviewed_sha256": "8635addf4d8315cbd3a32b90aa237f939844025724f2e9c0d2dd24300b7d2607"
+    },
+    "colon_he/glands.py": {
+      "original_sha256": "33c7c77735ef5a4d0d82482d5b2dd2612179ab54b1995274499b1f6a5fa07087",
+      "reviewed_sha256": "8df094506169be41f69285efb65bef1c05ec8739b9fde9d4938bd56185c2df68"
+    },
+    "colon_he/image_input.py": {
+      "original_sha256": "90b1fe06e83f6a7703d8783b6e776a2cdd81fa24d55704dbf33e876f7d894232",
+      "reviewed_sha256": "98b239699103c32d60d9f7903460388f4d68e729b0c9a0df1587f841c6778a4b"
+    },
+    "colon_he/impc.py": {
+      "original_sha256": "e137a4f634aea16f9619708ab287a4d6cba5eb882316b21d0bd966a5079ded7f",
+      "reviewed_sha256": "9dd6d7ec8c2134578a50127dd617a77b19c71d2bb3b6211fd7a8aea17c00fcc7"
+    },
+    "colon_he/impc_finetune.py": {
+      "original_sha256": "510e14152e36cc50d7e37668f8c5f96a5b91501e5719dcd056ceccba022ea7f1",
+      "reviewed_sha256": "50b94ac14fbac261cb6762e6ba7e9e5c96fdf4dcccf38bd04faf08e08e347111"
+    },
+    "colon_he/mucosa.py": {
+      "original_sha256": "2901fc4b2c6a66d66c7285e5773bd151d38edea065c7ee8ca06ba3ad2833abd5",
+      "reviewed_sha256": "68dd9878dd0826ad19d9390cae22a48745238c9987f435ae3e3833cd5617361a"
+    },
+    "colon_he/mucosa_context.py": {
+      "original_sha256": "0e28d099f851e912ce171faf7a78ac64dc57c3400dc09d7a3bb87215a72920e3",
+      "reviewed_sha256": "898ba0ad91cd95cd57d6d59338eee014497d9c124c1cfc4567e19be488afa340"
+    },
+    "colon_he/pipeline.py": {
+      "original_sha256": "1ca5b6f5bce0c6916f3e126917f66e71740337dc86ce4b55540fba44a8aa2eb7",
+      "reviewed_sha256": "cd22671dbfb266591b6c22f70d5b9db48facf371fe4d5b9eb852c401a90ffc6e"
+    },
+    "colon_he/severity.py": {
+      "original_sha256": "1de939f158978614f0307d8beca0b15d0ecfcf33cf7ce1ac7c7603862aecfd9e",
+      "reviewed_sha256": "761c41f262811b4712f24ec4911947aa7ef67ba760e44921db4105cbb8a11032"
+    },
+    "colon_he/statistics.py": {
+      "original_sha256": "f953795cf7a9d572c3324d8b48e8a6987458c212d4c2db35470589e32512e95f",
+      "reviewed_sha256": "53edf119d2787643deac14f5377594298c9790823674cd340cc42fc9070a997b"
+    },
+    "colon_he/transfer.py": {
+      "original_sha256": "a9de7939a8674ab2124f51763d5c699c009dbaf6dc75cb7c13698edb9d23a932",
+      "reviewed_sha256": "a3ea0fd1d207be1bf12166b0a667cf9e9c075b3f27d82db25a7c07de929f2df5"
+    },
+    "tools/crypt_validation.py": {
+      "original_sha256": "2856169e2fa1f0a0d53c1904ea66fe71e2aac99dee0e9afd1c9263170c0d3b98",
+      "reviewed_sha256": "19a002fa2a4f245a80b013bf3bad4cc93805d98eed994ff188eb8d9cb93ef505"
+    },
+    "tools/evaluate_coverage.py": {
+      "original_sha256": "dcdba429fc62c5e115439fa03ff26099013f929e4630961de77a5ec655aa4ffe",
+      "reviewed_sha256": "13e9d93438f3c24aea48b2c488b60f66caac9f0c1ccd9c03929175a9779a83bc"
+    },
+    "tools/train_grade.py": {
+      "original_sha256": "badbf9b81a9a452eaba90c2f3395d995416f34084da14d240637839e9d70f0f8",
+      "reviewed_sha256": "b9ef375e386f83524cff5dadbc7dd817db01f1424414d6559137670d601c6c00"
+    },
+    "tools/train_impc.py": {
+      "original_sha256": "b45a51ac0a58eec67d8d8554e8c9a038f08577ae60e651b19c69dcf2e36a5d1c",
+      "reviewed_sha256": "850956a11b3ebaaa7286cdc11efdd5a178f344f5a7136ed5724580d31865ed50"
+    }
+  }
+}

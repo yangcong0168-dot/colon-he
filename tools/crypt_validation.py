@@ -1,4 +1,4 @@
-"""Precompute fixed U-Net scores, select the threshold on validation, then test once."""
+"""Cache U-Net scores, select a validation cutoff, and test once."""
 
 import argparse
 import csv
@@ -29,6 +29,7 @@ def animal(sample):
 
 
 def read_array(path, mode):
+    """Decode a source image or manual annotation in the requested mode."""
     with Image.open(path) as im:
         return np.array(im.convert(mode))
 
@@ -52,6 +53,7 @@ def cached_scores(folder, cache, get_net):
 
 
 def evaluate(data, cache, split, mode, selected, out, ids=None):
+    """Measure overlap on the selected sections at fixed cutoffs."""
     folders = sorted(
         p
         for p in data.iterdir()
@@ -61,13 +63,18 @@ def evaluate(data, cache, split, mode, selected, out, ids=None):
         and (not ids or p.name in ids)
     )
     if mode != "cache" and len(folders) != EXPECTED[split]:
-        raise ValueError(f"Expected {EXPECTED[split]} complete {split} sections.")
+        raise ValueError(
+            f"Expected {EXPECTED[split]} complete {split} sections."
+        )
     if split == "test" and (
         not selected.is_file()
         or not (selected.parent / "analysis_freeze.json").is_file()
     ):
         raise ValueError(
-            "Freeze the pipeline and record the threshold before opening test data."
+            (
+                "Freeze the pipeline and record the threshold before "
+                "opening test data."
+            )
         )
     if mode == "select" and split != "validation":
         raise ValueError("Threshold selection requires the validation split.")
@@ -81,6 +88,7 @@ def evaluate(data, cache, split, mode, selected, out, ids=None):
     net = None
 
     def model():
+        """Load the gland U-Net only for uncached sections."""
         nonlocal net
         if net is None:
             net = load_gland_model()
@@ -115,7 +123,9 @@ def evaluate(data, cache, split, mode, selected, out, ids=None):
     if mode == "cache":
         return
     out.mkdir(parents=True, exist_ok=True)
-    with (out / f"gland_{split}.csv").open("x", newline="", encoding="utf-8") as handle:
+    with (out / f"gland_{split}.csv").open(
+        "x", newline="", encoding="utf-8"
+    ) as handle:
         writer = csv.DictWriter(handle, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
@@ -128,7 +138,8 @@ def evaluate(data, cache, split, mode, selected, out, ids=None):
                             [
                                 r["dice"]
                                 for r in rows
-                                if r["threshold"] == t and r["mouse_id"] == mouse
+                                if r["threshold"] == t
+                                and r["mouse_id"] == mouse
                             ]
                         )
                         for mouse in SPLITS[split]
@@ -156,7 +167,9 @@ def evaluate(data, cache, split, mode, selected, out, ids=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode", choices=["cache", "select", "test"])
-    p.add_argument("data", type=Path, help="Directory containing DSS-* source folders")
+    p.add_argument(
+        "data", type=Path, help="Directory containing DSS-* source folders"
+    )
     p.add_argument("--split", choices=SPLITS, required=True)
     p.add_argument("--cache", type=Path, default=ROOT / ".cache")
     p.add_argument("--out", type=Path, default=ROOT / "reports")

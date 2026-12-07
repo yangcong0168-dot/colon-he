@@ -1,4 +1,4 @@
-"""Cross-laboratory rank agreement of frozen IMPC predictions and Shan's distinct endpoint."""
+"""Compare frozen IMPC predictions with the distinct Shan endpoint."""
 
 import argparse
 import itertools
@@ -16,13 +16,16 @@ from train_impc import Features, ROOT, ring_views
 
 
 def evaluate(shan, out):
+    """Compare IMPC predictions and mouse-level Shan references by rank."""
     weights = ROOT / "weights"
     for mark in ("analysis_freeze.json", "impc_freeze.json"):
         if not (weights / mark).is_file():
             raise ValueError(f"Missing freeze file {mark}.")
     if (out / "transport_shan.json").exists():
         raise ValueError("Transport evaluation already recorded.")
-    model = json.loads((weights / "impc_injury.json").read_text(encoding="utf-8"))
+    model = json.loads(
+        (weights / "impc_injury.json").read_text(encoding="utf-8")
+    )
     manifest = shan / "cohort_manifest.csv"
     rows = load_rows(manifest, "test")
     features = Features(ROOT / ".cache/impc")
@@ -36,7 +39,8 @@ def evaluate(shan, out):
         x = np.stack(
             [
                 impc.combine(
-                    features.for_path(shan / r["image"])[1], model["feature_set"]
+                    features.for_path(shan / r["image"])[1],
+                    model["feature_set"],
                 )
                 for r in rows
             ]
@@ -65,7 +69,10 @@ def evaluate(shan, out):
         "n_images": len(rows),
         "spearman": None,
         "p_exact_two_sided": None,
-        "method": "Permute labels at mouse level; distinct source scales permit rank agreement only.",
+        "method": (
+            "Permute labels at mouse level; distinct source scales "
+            "permit rank agreement only."
+        ),
     }
     if np.ptp(pred) > 0 and np.ptp(truth) > 0:
         rho = float(spearmanr(pred, truth).statistic)

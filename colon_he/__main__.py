@@ -1,4 +1,6 @@
-"""Analyze one transverse mouse colon H&E with the released acquisition-aware workflow."""
+"""Analyze one transverse mouse colon H&E with the released
+acquisition-aware workflow.
+"""
 
 import argparse
 import json
@@ -8,18 +10,19 @@ from .release import analyze
 
 
 def main():
+    """Run calibrated image analysis with command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("image", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument(
         "--mpp",
         type=float,
-        help="Known source micrometres per pixel if the image lacks calibration.",
+        help="Source pixel size in micrometres if calibration is missing.",
     )
     parser.add_argument(
         "--assume-shan-scale",
         action="store_true",
-        help="Generate a marked preview at 0.5 µm per pixel if calibration is missing.",
+        help="Preview at 0.5 µm/px if calibration is missing.",
     )
     args = parser.parse_args()
     try:

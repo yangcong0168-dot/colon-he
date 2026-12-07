@@ -1,4 +1,4 @@
-"""Prospectively compare a larger image training set with the original frozen epithelial scorer."""
+"""Compare expanded training data with the frozen epithelial scorer."""
 
 import argparse
 from collections import defaultdict
@@ -11,7 +11,13 @@ from types import SimpleNamespace
 
 import numpy as np
 from audit_impc_images import archive_index
-from fetch_impc_histology import BIOSTUDIES, MOUSE_FILE, read_csv, upstream, write_csv
+from fetch_impc_histology import (
+    BIOSTUDIES,
+    MOUSE_FILE,
+    read_csv,
+    upstream,
+    write_csv,
+)
 from replicate_impc import (
     PROJECT,
     fetch,
@@ -26,17 +32,20 @@ COUNTS = {"added_train": 96, "added_val": 32, "added_test": 64}
 
 
 def order(label, mouse):
+    """Hash a mouse and selection label for deterministic cohort ordering."""
     return hashlib.sha256(
         f"colonhe-expansion-dec7-{label}-{mouse}".encode()
     ).hexdigest()
 
 
 def choose(a):
+    """Select eligible new mice and seal their two sections and study roles."""
     previous = read_csv(a.primary / "cohort_lock.csv") + read_csv(
         a.previous / "cohort_lock.csv"
     )
     excluded = {
-        r["specimen_id"] for r in previous + read_csv(a.primary / "pilot_sources.csv")
+        r["specimen_id"]
+        for r in previous + read_csv(a.primary / "pilot_sources.csv")
     }
     old_litters = {r["litter_id"] for r in previous if r["litter_id"]}
     old_external = {r["external_sample_id"] for r in previous}
@@ -64,12 +73,23 @@ def choose(a):
             or str(int(match[2])) != str(step.get("increment_value"))
         ):
             continue
-        key = f"WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/{r['biological_sample_group']}/{obs}.jpg"
+        key = (
+            "WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/"
+            f"{r['biological_sample_group']}/{obs}.jpg"
+        )
         if key not in files or not r.get("litter_id"):
             continue
         count, attrs = files[key]
-        names = ("observation_id", "specimen_id", "external_sample_id", "experiment_id")
-        if any(str(attrs.get(k)) != r[k] or str(step.get(k)) != r[k] for k in names):
+        names = (
+            "observation_id",
+            "specimen_id",
+            "external_sample_id",
+            "experiment_id",
+        )
+        if any(
+            str(attrs.get(k)) != r[k] or str(step.get(k)) != r[k]
+            for k in names
+        ):
             continue
         n = int(match[2])
         groups[mouse].append(
@@ -113,7 +133,9 @@ def choose(a):
         if n != COUNTS[part]:
             raise ValueError(f"Only {n} mice qualify for {part}.")
         occupied.update(new_litters)
-    rows = [dict(**r, split=part) for m, part in assigned.items() for r in valid[m]]
+    rows = [
+        dict(**r, split=part) for m, part in assigned.items() for r in valid[m]
+    ]
     a.data.mkdir(parents=True, exist_ok=True)
     a.out.mkdir(parents=True, exist_ok=True)
     if (a.out / "protocol.json").exists():
@@ -128,25 +150,51 @@ def choose(a):
         frozen_model_sha256=hashfile(a.weights / "impc_injury.json"),
         original_freeze_sha256=hashfile(a.weights / "impc_freeze.json"),
         replication_lock_sha256=hashfile(a.previous / "cohort_lock.csv"),
-        selection="Distinct new mice, dates may overlap; each selected litter is distinct and absent from both earlier panels. Test then validation then training by salted specimen hash. Numbered native paired photographs; no score use or replacement.",
-        model="Fixed original multi-scale image encoder and ridge alpha=100. Fit on original 580 development animals plus eligible added_train. No feature choice or tuning. Fresh validation and test predictions for both candidate and original are jointly locked before retrieving either panel's scores. Original software remains the primary version.",
-        endpoint="Mouse-equal section-level original epithelial subscore MAE. Secondary half-up integer accuracy, mouse bootstrap 95% intervals and paired change in MAE. Separate validation and test panels.",
+        selection=(
+            "Distinct new mice, dates may overlap; each selected litter "
+            "is distinct and absent from both earlier panels. Test then "
+            "validation then training by salted specimen hash. Numbered "
+            "native paired photographs; no score use or replacement."
+        ),
+        model=(
+            "Fixed original multi-scale image encoder and ridge "
+            "alpha=100. Fit on original 580 development animals plus "
+            "eligible added_train. No feature choice or tuning. Fresh "
+            "validation and test predictions for both candidate and "
+            "original are jointly locked before retrieving either "
+            "panel's scores. Original software remains the primary "
+            "version."
+        ),
+        endpoint=(
+            "Mouse-equal section-level original epithelial subscore MAE. "
+            "Secondary half-up integer accuracy, mouse bootstrap 95% "
+            "intervals and paired change in MAE. Separate validation and "
+            "test panels."
+        ),
     )
     save_new(a.out / "protocol.json", protocol)
     (a.out / "protocol.sha256").write_text(
         hashfile(a.out / "protocol.json") + "\n", encoding="ascii"
     )
-    print("Sealed", len(assigned), "mice", len(rows), "photos", utc(), flush=True)
+    print(
+        "Sealed", len(assigned), "mice", len(rows), "photos", utc(), flush=True
+    )
 
 
 def included(a):
+    """Return mice whose paired photos pass identity and acquisition checks."""
     rows = locked(a)
-    previous_lock = json.loads((a.out / "protocol.json").read_text(encoding="utf-8"))
+    previous_lock = json.loads(
+        (a.out / "protocol.json").read_text(encoding="utf-8")
+    )
     if previous_lock["replication_lock_sha256"] != hashfile(
         a.previous / "cohort_lock.csv"
     ):
         raise ValueError(
-            "Original independent replication manifest differs from the locked checksum."
+            (
+                "Original independent replication manifest differs from "
+                "the locked checksum."
+            )
         )
     good = {
         r["specimen_id"]
@@ -154,7 +202,8 @@ def included(a):
         if r["media_eligible"] == "1"
     }
     previous = {
-        r["native_rgb_sha256"] for r in read_csv(a.previous / "pixel_audit.csv")
+        r["native_rgb_sha256"]
+        for r in read_csv(a.previous / "pixel_audit.csv")
     }
     duplicate = {
         r["specimen_id"]
@@ -163,13 +212,16 @@ def included(a):
     }
     if duplicate:
         raise ValueError(
-            "New photo duplicates earlier replication; explicitly audit before fitting."
+            (
+                "New photo duplicates earlier replication; explicitly "
+                "audit before fitting."
+            )
         )
     return [r for r in rows if r["specimen_id"] in good]
 
 
 def precompute(a):
-    """Cache fixed image features during acquisition using no phenotype records."""
+    """Cache fixed image features before exposing phenotype records."""
     from train_impc import Features
 
     cache = Features(PROJECT / ".cache/impc")
@@ -184,7 +236,9 @@ def precompute(a):
     deadline = time.monotonic() + a.max_minutes * 60
     while remaining and time.monotonic() < deadline:
         ready = [
-            (obs, r) for obs, r in remaining.items() if (a.data / r["image"]).is_file()
+            (obs, r)
+            for obs, r in remaining.items()
+            if (a.data / r["image"]).is_file()
         ]
         if not ready:
             if (a.out / "media_decisions.csv").exists():
@@ -197,12 +251,23 @@ def precompute(a):
             done += 1
             if done % 25 == 0:
                 print(
-                    "Score-blind images cached", done, "partition", a.shard, flush=True
+                    "Score-blind images cached",
+                    done,
+                    "partition",
+                    a.shard,
+                    flush=True,
                 )
-    print("Cached", done, "outstanding or unavailable", len(remaining), flush=True)
+    print(
+        "Cached",
+        done,
+        "outstanding or unavailable",
+        len(remaining),
+        flush=True,
+    )
 
 
 def target(a, rows, part):
+    """Read matched epithelial outcomes for the requested cohort partition."""
     chosen = {r["specimen_id"]: r for r in rows if r["split"] == part}
     animals = sorted(chosen)
     values = {}
@@ -231,18 +296,24 @@ def target(a, rows, part):
             ):
                 continue
             for n, i in ((1, 1), (2, 5)):
-                values[m, n] = (float(v[i][0]["data_point"]), v[i][0]["observation_id"])
+                values[m, n] = (
+                    float(v[i][0]["data_point"]),
+                    v[i][0]["observation_id"],
+                )
     return values
 
 
 def fit(a):
+    """Refit the expanded scorer and freeze its evaluation predictions."""
     from train_impc import Features, fit_candidate, load, impc
 
     rows = included(a)
     shutil.copyfile(a.data / "pixel_audit.csv", a.out / "pixel_audit.csv")
     train = target(a, rows, "added_train")
     cache = Features(PROJECT / ".cache/impc")
-    original = [load(a.primary, part, cache, "section") for part in ("train", "val")]
+    original = [
+        load(a.primary, part, cache, "section") for part in ("train", "val")
+    ]
     xs, ys, ids = [], [], []
     labels = []
     for r in rows:
@@ -254,14 +325,20 @@ def fit(a):
             ids.append(key[0])
             labels.append(
                 {
-                    **{k: r[k] for k in ("specimen_id", "observation_id", "section")},
+                    **{
+                        k: r[k]
+                        for k in ("specimen_id", "observation_id", "section")
+                    },
                     "reference": train[key][0],
                     "score_observation_id": train[key][1],
                 }
             )
     if not labels:
         raise ValueError(
-            "No eligible additional training animals have the full source score panel."
+            (
+                "No eligible additional training animals have the full "
+                "source score panel."
+            )
         )
     write_csv(a.out / "added_train_scores.csv", labels)
     candidate = fit_candidate(
@@ -272,8 +349,15 @@ def fit(a):
         100.0,
     )
     candidate.pop("feature_names", None)
-    base = json.loads((a.weights / "impc_injury.json").read_text(encoding="utf-8"))
-    for k in ("feature_version", "reference_endpoint", "reference_unit", "feature_set"):
+    base = json.loads(
+        (a.weights / "impc_injury.json").read_text(encoding="utf-8")
+    )
+    for k in (
+        "feature_version",
+        "reference_endpoint",
+        "reference_unit",
+        "feature_set",
+    ):
         candidate[k] = base[k]
     candidate["status"] = "supplementary_expanded_training"
     candidate["release_eligible"] = False
@@ -299,7 +383,9 @@ def fit(a):
     if freeze.is_file():
         signed = json.loads(freeze.read_text(encoding="utf-8"))
         if any(signed.get(k) != v for k, v in metadata.items()):
-            raise ValueError("Existing expanded model or data differs from its lock.")
+            raise ValueError(
+                "Existing expanded model or data differs from its lock."
+            )
     else:
         save_new(freeze, dict(utc=utc(), **metadata))
     print(
@@ -322,7 +408,12 @@ def fit(a):
             {
                 **{
                     k: r[k]
-                    for k in ("specimen_id", "section", "observation_id", "split")
+                    for k in (
+                        "specimen_id",
+                        "section",
+                        "observation_id",
+                        "split",
+                    )
                 },
                 **{
                     k: float(np.clip(impc.model_scores(x, model)[0], 0, 3))
@@ -340,30 +431,45 @@ def fit(a):
             protocol_sha256=hashfile(a.out / "protocol.json"),
         ),
     )
-    print("Frozen validation and test predictions", len(predictions), utc(), flush=True)
+    print(
+        "Frozen validation and test predictions",
+        len(predictions),
+        utc(),
+        flush=True,
+    )
 
 
 def checked_predictions(a):
-    proof = json.loads((a.out / "predictions_locked.json").read_text(encoding="utf-8"))
+    """Verify the sealed prediction hashes before loading results."""
+    proof = json.loads(
+        (a.out / "predictions_locked.json").read_text(encoding="utf-8")
+    )
     freeze = a.out / "model_lock.json"
     model = json.loads(freeze.read_text(encoding="utf-8"))
     checks = (
         (a.out / "predictions.csv", proof["sha256"]),
         (freeze, proof["model_lock_sha256"]),
         (a.out / "protocol.json", proof["protocol_sha256"]),
-        (a.weights / "research/impc_expansion/expanded.json", model["model_sha256"]),
+        (
+            a.weights / "research/impc_expansion/expanded.json",
+            model["model_sha256"],
+        ),
         (a.out / "media_decisions.csv", model["media_decisions_sha256"]),
         (a.data / "pixel_audit.csv", model["pixel_audit_sha256"]),
         (a.out / "added_train_scores.csv", model["train_scores_sha256"]),
     )
     if any(hashfile(path) != expected for path, expected in checks):
         raise ValueError(
-            "Predictions, source images, labels or fitted model differ from the pre-score lock."
+            (
+                "Predictions, source images, labels or fitted model "
+                "differ from the pre-score lock."
+            )
         )
     return read_csv(a.out / "predictions.csv")
 
 
 def measure(a):
+    """Compare the expanded and frozen scorers on previously assigned mice."""
     from train_impc import evaluate
 
     rows = included(a)
@@ -387,11 +493,15 @@ def measure(a):
             if row["split"] == part and key in refs:
                 values.append(
                     dict(
-                        **row, reference=refs[key][0], score_observation_id=refs[key][1]
+                        **row,
+                        reference=refs[key][0],
+                        score_observation_id=refs[key][1],
                     )
                 )
         if not values:
-            raise ValueError(f"No eligible paired reference scores for {part}.")
+            raise ValueError(
+                f"No eligible paired reference scores for {part}."
+            )
         details.extend(values)
         y = np.array([r["reference"] for r in values])
         ids = np.array([r["specimen_id"] for r in values])
@@ -424,11 +534,16 @@ def measure(a):
     if receipts.is_file():
         saved = json.loads(receipts.read_text(encoding="utf-8"))
         if saved["sha256_by_partition_and_offset"] != label_sources:
-            raise ValueError("Scoring responses differ from the original evaluation.")
+            raise ValueError(
+                "Scoring responses differ from the original evaluation."
+            )
     else:
         save_new(
             receipts,
-            dict(retrieved_utc=utc(), sha256_by_partition_and_offset=label_sources),
+            dict(
+                retrieved_utc=utc(),
+                sha256_by_partition_and_offset=label_sources,
+            ),
         )
     results = a.out / "results.json"
     if results.is_file():
@@ -440,53 +555,122 @@ def measure(a):
 
 
 def report_expansion(folder, outcomes):
-    protocol = json.loads((folder / "protocol.json").read_text(encoding="utf-8"))
-    model = json.loads((folder / "model_lock.json").read_text(encoding="utf-8"))
+    """Report cohort membership, paired accuracy, and study limitations."""
+    protocol = json.loads(
+        (folder / "protocol.json").read_text(encoding="utf-8")
+    )
+    model = json.loads(
+        (folder / "model_lock.json").read_text(encoding="utf-8")
+    )
     prediction = json.loads(
         (folder / "predictions_locked.json").read_text(encoding="utf-8")
     )
     decisions = read_csv(folder / "media_decisions.csv")
     eligible = sum(r["media_eligible"] == "1" for r in decisions)
     lines = [
-        "# Does adding mice with original epithelial scores improve prediction?",
+        (
+            "# Does adding mice with original epithelial scores improve "
+            "prediction?"
+        ),
         "",
-        f"At {protocol['locked_utc']} (UTC) we locked 192 previously unused mice with two photographs per animal. Each came from a distinct litter, and the mice and litters were separate from the two earlier scored cohorts. One added training mouse and one added test mouse each had a littermate whose images were used in an earlier camera illumination check. Experimental dates could overlap. We allocated 96 additional mice to training, 32 to validation and 64 to testing. After checks of native formats and pixel data, {eligible}/{len(decisions)} mice passed imaging quality control. We included only animals with complete source scores and made no replacements.",
+        (
+            f"At {protocol['locked_utc']} (UTC) we locked 192 previously "
+            "unused mice with two photographs per animal. Each came from a "
+            "distinct litter, and the mice and litters were separate from "
+            "the two earlier scored cohorts. One added training mouse and "
+            "one added test mouse each had a littermate whose images were "
+            "used in an earlier camera illumination check. Experimental "
+            "dates could overlap. We allocated 96 additional mice to "
+            "training, 32 to validation and 64 to testing. After checks of "
+            f"native formats and pixel data, {eligible}/{len(decisions)} "
+            "mice passed imaging quality control. We included only animals "
+            "with complete source scores and made no replacements."
+        ),
         "",
-        f"The original model was fitted on 580 development mice. The expanded model used the same image features and fixed ridge penalty, adding the original section-level scores for {model['n_added_train_mice']} mice and {model['n_added_train_sections']} sections, for {model['total_fit_mice']} mice in total. We locked the model at {model['utc']} (UTC) and locked both models' predictions for new validation and test mice at {prediction['utc']} (UTC) before opening their reference scores. The original model remains the default.",
+        (
+            "The original model was fitted on 580 development mice. The "
+            "expanded model used the same image features and fixed ridge "
+            "penalty, adding the original section-level scores for "
+            f"{model['n_added_train_mice']} mice and "
+            f"{model['n_added_train_sections']} sections, for "
+            f"{model['total_fit_mice']} mice in total. We locked the model "
+            f"at {model['utc']} (UTC) and locked both models' predictions "
+            f"for new validation and test mice at {prediction['utc']} (UTC) "
+            "before opening their reference scores. The original model "
+            "remains the default."
+        ),
         "",
-        "| Cohort | Mice / sections | Original MAE / 3 | Expanded MAE / 3 | Paired change (mouse-level 95% interval) | Rounded agreement, original / expanded |",
+        (
+            "| Cohort | Mice / sections | Original MAE / 3 | Expanded "
+            "MAE / 3 | Paired change (mouse-level 95% interval) | "
+            "Rounded agreement, original / expanded |"
+        ),
         "|---|---:|---:|---:|---|---:|",
     ]
-    for split, label in (("added_val", "New validation"), ("added_test", "New test")):
+    for split, label in (
+        ("added_val", "New validation"),
+        ("added_test", "New test"),
+    ):
         a, b = outcomes[split]["frozen"], outcomes[split]["expanded"]
         change = outcomes[split]["paired_change_mae_expanded_minus_frozen"]
         lo, hi = change["bootstrap_95"]
         lines.append(
-            f"| {label} | {b['n_mice']} / {b['n_sections']} | {a['single_section_mouse_macro_mae']:.3f} | {b['single_section_mouse_macro_mae']:.3f} | {change['estimate']:+.3f} ({lo:+.3f} to {hi:+.3f}) | {a['exact_rounded_grade_accuracy_mouse_macro']:.1%} / {b['exact_rounded_grade_accuracy_mouse_macro']:.1%} |"
+            (
+                f"| {label} | {b['n_mice']} / {b['n_sections']} | "
+                f"{a['single_section_mouse_macro_mae']:.3f} | "
+                f"{b['single_section_mouse_macro_mae']:.3f} | "
+                f"{change['estimate']:+.3f} ({lo:+.3f} to {hi:+.3f}) | "
+                f"{a['exact_rounded_grade_accuracy_mouse_macro']:.1%} / "
+                f"{b['exact_rounded_grade_accuracy_mouse_macro']:.1%} |"
+            )
         )
     lines += [
         "",
-        "MAE averages the two sections within each mouse, then averages across mice. The paired change is expanded minus original MAE, so a negative value indicates a reduction in error. The difference uses 10,000 paired mouse-level bootstrap samples. Individual model intervals use 5,000 mouse-level samples. All animals came from the same center.",
+        (
+            "MAE averages the two sections within each mouse, then "
+            "averages across mice. The paired change is expanded minus "
+            "original MAE, so a negative value indicates a reduction in "
+            "error. The difference uses 10,000 paired mouse-level "
+            "bootstrap samples. Individual model intervals use 5,000 "
+            "mouse-level samples. All animals came from the same center."
+        ),
         "",
-        "[Locked cohort and assignments](cohort_lock.csv) · [Reference scores and predictions per image](sections.csv) · [Full metrics](results.json) · [Imaging exclusions](media_decisions.csv)",
+        (
+            "[Locked cohort and assignments](cohort_lock.csv) · "
+            "[Reference scores and predictions per image](sections.csv) "
+            "· [Full metrics](results.json) · [Imaging "
+            "exclusions](media_decisions.csv)"
+        ),
     ]
-    (folder / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "README.md").write_text(
+        "\n".join(lines) + "\n", encoding="utf-8"
+    )
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage", choices=("select", "fetch", "features", "fit", "evaluate"))
+    p.add_argument(
+        "stage", choices=("select", "fetch", "features", "fit", "evaluate")
+    )
     p.add_argument("--shards", type=int, default=1)
     p.add_argument("--shard", type=int, default=0)
     p.add_argument("--max-minutes", type=float, default=18)
-    p.add_argument("--primary", type=Path, default=PROJECT.parent / "colon_data/impc")
     p.add_argument(
-        "--previous", type=Path, default=PROJECT.parent / "colon_data/impc_replication"
+        "--primary", type=Path, default=PROJECT.parent / "colon_data/impc"
     )
     p.add_argument(
-        "--data", type=Path, default=PROJECT.parent / "colon_data/impc_expansion"
+        "--previous",
+        type=Path,
+        default=PROJECT.parent / "colon_data/impc_replication",
     )
-    p.add_argument("--out", type=Path, default=PROJECT / "reports/impc_expansion")
+    p.add_argument(
+        "--data",
+        type=Path,
+        default=PROJECT.parent / "colon_data/impc_expansion",
+    )
+    p.add_argument(
+        "--out", type=Path, default=PROJECT / "reports/impc_expansion"
+    )
     p.add_argument("--weights", type=Path, default=PROJECT / "weights")
     args = p.parse_args()
     {

@@ -1,4 +1,6 @@
-"""Record the prespecified acquisition decision from the completed paired development study."""
+"""Record the prespecified acquisition decision from the completed paired
+development study.
+"""
 
 import argparse
 import hashlib
@@ -12,6 +14,7 @@ from colon_he.glands import ROOT
 
 
 def qualify(summary, weights, destination):
+    """Record whether paired development Dice supports color correction."""
     evidence = json.loads(summary.read_text(encoding="utf-8"))
     macro = {
         condition: evidence["mouse_macro_measures"][condition][
@@ -19,12 +22,17 @@ def qualify(summary, weights, destination):
         ]
         for condition in ("original", "tinted", "white_balanced")
     }
-    freeze = json.loads((weights / "analysis_freeze.json").read_text(encoding="utf-8"))
+    freeze = json.loads(
+        (weights / "analysis_freeze.json").read_text(encoding="utf-8")
+    )
     if (
         evidence["gland_sha256"] != freeze["files"]["weights/gland_unet.hdf5"]
-        or evidence["mucosa_sha256"] != freeze["files"]["weights/mucosa_context.npz"]
+        or evidence["mucosa_sha256"]
+        != freeze["files"]["weights/mucosa_context.npz"]
     ):
-        raise ValueError("The stress study and the frozen segmentation weights differ.")
+        raise ValueError(
+            "The stress study and the frozen segmentation weights differ."
+        )
     names = ("gland_settings.json", "mucosa_model.json")
     fingerprints = {name: freeze["files"][f"weights/{name}"] for name in names}
     spec = {
@@ -46,11 +54,19 @@ def qualify(summary, weights, destination):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--summary", type=Path, default=ROOT / "reports" / "camera_color_summary.json"
+        "--summary",
+        type=Path,
+        default=ROOT / "reports" / "camera_color_summary.json",
     )
     parser.add_argument("--weights", type=Path, default=ROOT / "weights")
     parser.add_argument(
-        "--destination", type=Path, default=ROOT / "weights" / "camera_policy.json"
+        "--destination",
+        type=Path,
+        default=ROOT / "weights" / "camera_policy.json",
     )
     args = parser.parse_args()
-    print(json.dumps(qualify(args.summary, args.weights, args.destination), indent=2))
+    print(
+        json.dumps(
+            qualify(args.summary, args.weights, args.destination), indent=2
+        )
+    )

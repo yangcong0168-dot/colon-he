@@ -1,4 +1,4 @@
-"""Evaluate end-to-end crypt area fraction on manual masks of the two held-out mice."""
+"""Test crypt area fraction on two held-out mice with manual masks."""
 
 import argparse
 import csv
@@ -16,11 +16,13 @@ from crypt_validation import cached_scores, read_array
 
 
 def metrics(predicted, reference):
+    """Compute Dice overlap, treating two empty segmentation masks as equal."""
     tp, fp, fn = segmentation_counts(predicted, reference)
     return 2 * tp / (2 * tp + fp + fn) if 2 * tp + fp + fn else 1.0
 
 
 def run(data, output):
+    """Compare predicted crypt fractions with held-out manual delineations."""
     weights = ROOT / "weights"
     if not (weights / "analysis_freeze.json").is_file():
         raise ValueError("All deployed models must be frozen first.")
@@ -34,6 +36,7 @@ def run(data, output):
     gland_model = None
 
     def get_net():
+        """Load the gland network on the first image that needs inference."""
         nonlocal gland_model
         if gland_model is None:
             gland_model = load_gland_model()
@@ -57,7 +60,9 @@ def run(data, output):
     for folder in folders:
         rgb = read_array(folder / "crop.png", "RGB")
         manual_mucosa = read_array(folder / "mucosa_mask.png", "L") > 0
-        manual_crypt = (read_array(folder / "gland_mask.png", "L") > 0) & manual_mucosa
+        manual_crypt = (
+            read_array(folder / "gland_mask.png", "L") > 0
+        ) & manual_mucosa
         mucosa = predict_mucosa(rgb, 0.5, mucosa_model)
         score = (
             crypt_challenger_scores(rgb, challenger)
@@ -72,7 +77,9 @@ def run(data, output):
                 100 * np.count_nonzero(crypt) / np.count_nonzero(mucosa)
             )
         reference_pct = float(
-            100 * np.count_nonzero(manual_crypt) / np.count_nonzero(manual_mucosa)
+            100
+            * np.count_nonzero(manual_crypt)
+            / np.count_nonzero(manual_mucosa)
         )
         rows.append(
             dict(
@@ -99,7 +106,8 @@ def run(data, output):
         errors = [
             abs(r["error_percentage_points"])
             for r in rows
-            if r["mouse_id"] == mouse and r["error_percentage_points"] is not None
+            if r["mouse_id"] == mouse
+            and r["error_percentage_points"] is not None
         ]
         group_errors[mouse] = float(np.mean(errors)) if errors else None
     values = [a for a in group_errors.values() if a is not None]

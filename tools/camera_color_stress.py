@@ -1,4 +1,4 @@
-"""Apply one fixed color cast to four development rings with paired manual outlines."""
+"""Apply a fixed color cast to four manually outlined development rings."""
 
 import argparse
 import csv
@@ -22,7 +22,9 @@ from colon_he.glands import ROOT, WEIGHT_SHA256, gland_scores, load_gland_model
 from colon_he.mucosa import load_mucosa_model, predict_mucosa
 
 CAMERA_NAME = "0a4b766de88cdb50e9a511431b5829d6_s1.jpg"
-CAMERA_SHA256 = "db7feee74f1100d3c04297c85b41e7567521af48f5626ad8238297dd46cd54d1"
+CAMERA_SHA256 = (
+    "db7feee74f1100d3c04297c85b41e7567521af48f5626ad8238297dd46cd54d1"
+)
 CONDITIONS = ("original", "tinted", "white_balanced")
 MEASURES = (
     "mucosa_dice",
@@ -35,20 +37,27 @@ MEASURES = (
 
 
 def dice(a, b):
+    """Return Dice overlap for two masks, including a pair of empty masks."""
     n = int(a.sum()) + int(b.sum())
     return 2 * np.count_nonzero(a & b) / n if n else 1.0
 
 
 def read_image(path, mode):
+    """Load a development image or mask in the requested color mode."""
     with Image.open(path) as image:
         return np.asarray(image.convert(mode))
 
 
 def measures(mucosa, score, source_mucosa, source_gland):
+    """Compare predicted masks and crypt fractions with manual outlines."""
     gland = score > 127
     n_mucosa = int(mucosa.sum())
-    ref = 100 * np.count_nonzero(source_gland) / np.count_nonzero(source_mucosa)
-    fraction = 100 * np.count_nonzero(gland & mucosa) / n_mucosa if n_mucosa else None
+    ref = (
+        100 * np.count_nonzero(source_gland) / np.count_nonzero(source_mucosa)
+    )
+    fraction = (
+        100 * np.count_nonzero(gland & mucosa) / n_mucosa if n_mucosa else None
+    )
     error = fraction - ref if fraction is not None else None
     return {
         "mucosa_dice": dice(mucosa, source_mucosa),
@@ -56,11 +65,14 @@ def measures(mucosa, score, source_mucosa, source_gland):
         "manual_crypt_percent": ref,
         "automatic_crypt_percent": fraction,
         "fraction_error_pp": error,
-        "absolute_fraction_error_pp": abs(error) if error is not None else None,
+        "absolute_fraction_error_pp": abs(error)
+        if error is not None
+        else None,
     }
 
 
 def average(rows):
+    """Average each available metric across the supplied paired sections."""
     result = {}
     for key in MEASURES:
         values = [r[key] for r in rows if r[key] is not None]
@@ -69,6 +81,7 @@ def average(rows):
 
 
 def write_csv(path, rows):
+    """Export the color-stress measurements to a CSV with column names."""
     with path.open("w", encoding="utf-8", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -76,19 +89,27 @@ def write_csv(path, rows):
 
 
 def main(args):
+    """Compare paired native, color-cast, and corrected tissue images."""
     import tensorflow as tf
 
     tf.config.threading.set_intra_op_parallelism_threads(args.threads)
     tf.config.threading.set_inter_op_parallelism_threads(1)
     cv2.setNumThreads(1)
     if args.camera.name != CAMERA_NAME:
-        raise ValueError(f"The prespecified training camera image is {CAMERA_NAME}.")
+        raise ValueError(
+            f"The prespecified training camera image is {CAMERA_NAME}."
+        )
     if hashlib.sha256(args.camera.read_bytes()).hexdigest() != CAMERA_SHA256:
         raise ValueError(
-            "Camera source checksum differs from the recorded illumination reference."
+            (
+                "Camera source checksum differs from the recorded "
+                "illumination reference."
+            )
         )
     camera_glass = bright_glass(read_image(args.camera, "RGB"))
-    print(f"Source camera bright-glass RGB {camera_glass.tolist()}", flush=True)
+    print(
+        f"Source camera bright-glass RGB {camera_glass.tolist()}", flush=True
+    )
     mucosa_model = load_mucosa_model()
     gland_model = load_gland_model()
     args.reports.mkdir(parents=True, exist_ok=True)
@@ -96,11 +117,15 @@ def main(args):
     for mouse, folder in samples(args.data, "val"):
         original = read_image(folder / "crop.png", "RGB")
         source_mucosa = read_image(folder / "mucosa_mask.png", "L") > 0
-        source_gland = (read_image(folder / "gland_mask.png", "L") > 0) & source_mucosa
+        source_gland = (
+            read_image(folder / "gland_mask.png", "L") > 0
+        ) & source_mucosa
         tinted = scale_color(original, camera_glass / 255)
         tinted_glass = bright_glass(tinted)
         if np.any(tinted_glass <= 0):
-            raise ValueError(f"Could not estimate glass illumination in {folder.name}.")
+            raise ValueError(
+                f"Could not estimate glass illumination in {folder.name}."
+            )
         for condition in CONDITIONS:
             if condition == "original":
                 image = original
@@ -137,7 +162,9 @@ def main(args):
         group = []
         for mouse in sorted({r["mouse_id"] for r in condition_rows}):
             sections = [r for r in condition_rows if r["mouse_id"] == mouse]
-            available = sum(r["automatic_crypt_percent"] is not None for r in sections)
+            available = sum(
+                r["automatic_crypt_percent"] is not None for r in sections
+            )
             group.append(
                 dict(
                     condition=condition,
@@ -175,10 +202,16 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--data", type=Path, required=True, help="Top-level manual Shan case folder"
+        "--data",
+        type=Path,
+        required=True,
+        help="Top-level manual Shan case folder",
     )
     parser.add_argument(
-        "--camera", type=Path, required=True, help="Prespecified IMPC training image"
+        "--camera",
+        type=Path,
+        required=True,
+        help="Prespecified IMPC training image",
     )
     parser.add_argument("--cache", type=Path, default=ROOT / ".cache")
     parser.add_argument("--reports", type=Path, default=ROOT / "reports")

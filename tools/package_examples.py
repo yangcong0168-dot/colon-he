@@ -1,4 +1,6 @@
-"""Copy the two attributed CC BY demonstration images and their public inference outputs."""
+"""Copy the two attributed CC BY demonstration images and their public
+inference outputs.
+"""
 
 import argparse
 import json
@@ -18,16 +20,23 @@ FILES = (
 
 
 def package(local, out):
+    """Copy both published IMPC cases and their measured outputs for
+    release.
+    """
     for source, folder in (
         ("IMPC_example", "impc_ring"),
         ("IMPC_low_example", "impc_low"),
     ):
         root = local / source
-        attribution = json.loads((root / "source.json").read_text(encoding="utf-8"))
+        attribution = json.loads(
+            (root / "source.json").read_text(encoding="utf-8")
+        )
         if "CC BY 4.0" not in attribution["attribution"] or not attribution[
             "source_url"
         ].startswith("https://ftp.ebi.ac.uk/"):
-            raise ValueError("The image requires source and license attribution.")
+            raise ValueError(
+                "The image requires source and license attribution."
+            )
         for relative in FILES:
             target = out / folder / relative
             target.parent.mkdir(parents=True, exist_ok=True)

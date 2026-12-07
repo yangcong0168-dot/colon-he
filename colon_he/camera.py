@@ -40,6 +40,7 @@ CRITERIA = {
 
 
 def _glass_grid(rgb):
+    """Sample interior RGB pixels for estimating the glass background."""
     if (
         not isinstance(rgb, np.ndarray)
         or rgb.dtype != np.uint8
@@ -59,6 +60,9 @@ def _glass_grid(rgb):
 
 
 def _estimate(pixels):
+    """Take the channel medians of the brightest two percent of sampled
+    pixels.
+    """
     luminance = pixels @ np.array([0.2126, 0.7152, 0.0722], np.float32)
     count = max(1, math.ceil(len(pixels) * 0.02))
     bright = np.argpartition(luminance, -count)[-count:]
@@ -66,19 +70,29 @@ def _estimate(pixels):
 
 
 def bright_glass(rgb):
-    """Return the central bright-glass RGB estimate on the native 8-bit scale."""
+    """Return the central bright-glass RGB estimate on the native 8-bit
+    scale.
+    """
     return _estimate(_glass_grid(rgb))
 
 
 def scale_color(rgb, gains):
-    """Apply per-channel rounded, clipped gains without allocating a float image."""
+    """Apply per-channel rounded, clipped gains without allocating a float
+    image.
+    """
     table = np.arange(256, dtype=np.float32)[:, None] * np.asarray(gains)
-    return cv2.LUT(rgb, np.clip(np.rint(table), 0, 255).astype(np.uint8)[None, :, :])
+    return cv2.LUT(
+        rgb, np.clip(np.rint(table), 0, 255).astype(np.uint8)[None, :, :]
+    )
 
 
 def correction_qualified(tinted, white_balanced):
+    """Check the corrected Dice score and its gain against the release
+    limits.
+    """
     if not all(
-        math.isfinite(value) and 0 <= value <= 1 for value in (tinted, white_balanced)
+        math.isfinite(value) and 0 <= value <= 1
+        for value in (tinted, white_balanced)
     ):
         raise ValueError(
             "Camera qualification requires two valid development Dice values."
@@ -90,21 +104,29 @@ def correction_qualified(tinted, white_balanced):
 
 
 def load_camera_policy(weights=None):
-    """Load the qualified release and verify that the local segmentation settings match."""
+    """Load the qualified release and verify that the local segmentation
+    settings match.
+    """
     weights = Path(weights or ROOT / "weights")
-    spec = json.loads((weights / "camera_policy.json").read_text(encoding="utf-8"))
+    spec = json.loads(
+        (weights / "camera_policy.json").read_text(encoding="utf-8")
+    )
     if spec["version"] != VERSION or spec["criteria"] != CRITERIA:
         raise ValueError("Unknown camera acquisition policy.")
     expected = spec["reference_segmentation_settings_sha256"]
     verified = all(
-        hashlib.sha256((weights / name).read_bytes()).hexdigest() == expected[name]
+        hashlib.sha256((weights / name).read_bytes()).hexdigest()
+        == expected[name]
         for name in ("mucosa_model.json", "gland_settings.json")
     )
     values = spec["development_crypt_dice_mouse_macro"]
-    qualified = correction_qualified(values["tinted"], values["white_balanced"])
+    qualified = correction_qualified(
+        values["tinted"], values["white_balanced"]
+    )
     if qualified != spec["correction_qualified"]:
         raise ValueError(
-            "Camera policy qualification disagrees with the development measurements."
+            "Camera policy qualification disagrees with the development "
+            "measurements."
         )
     signature = hashlib.sha256(
         json.dumps(spec, sort_keys=True, separators=(",", ":")).encode()
@@ -118,13 +140,16 @@ def load_camera_policy(weights=None):
 
 
 def prepare_segmentation_rgb(rgb, policy):
-    """Return RGB for segmentation and provenance; retain object identity when uncorrected."""
+    """Return RGB for segmentation and provenance; retain object identity
+    when uncorrected.
+    """
     samples = _glass_grid(rgb)
     glass = _estimate(samples)
     fraction = float(
         np.mean(
             np.all(
-                np.abs(samples - glass) <= CRITERIA["glass_channel_tolerance"], axis=1
+                np.abs(samples - glass) <= CRITERIA["glass_channel_tolerance"],
+                axis=1,
             )
         )
     )
@@ -155,6 +180,7 @@ def prepare_segmentation_rgb(rgb, policy):
 
 
 def _correct_masks(raw_rgb, corrected_rgb, result, weights, stage):
+    """Recompute masks on balanced RGB and draw them on the original image."""
     mx, my = result["mask_mpp_x"], result["mask_mpp_y"]
     config, mucosa_model, gland_model = pipeline._models(weights)
     if (
@@ -162,19 +188,26 @@ def _correct_masks(raw_rgb, corrected_rgb, result, weights, stage):
         or int(config["threshold"]) != 127
     ):
         raise ValueError(
-            "The camera policy was qualified with the original Shan model at 127."
+            "The camera policy was qualified with the original Shan model "
+            "at 127."
         )
     mucosa = predict_mucosa(corrected_rgb, math.sqrt(mx * my), mucosa_model)
     if np.any(mucosa):
-        crypt = (pipeline.gland_scores(corrected_rgb, gland_model) > 127) & mucosa
+        crypt = (
+            pipeline.gland_scores(corrected_rgb, gland_model) > 127
+        ) & mucosa
     else:
         crypt = np.zeros_like(mucosa, dtype=bool)
     mucosa_pixels, crypt_pixels = int(mucosa.sum()), int(crypt.sum())
     result.update(
-        measurement_status="available" if mucosa_pixels else "no_detected_mucosa",
+        measurement_status="available"
+        if mucosa_pixels
+        else "no_detected_mucosa",
         mucosa_area_mm2=mucosa_pixels * mx * my / 1e6,
         crypt_area_mm2=crypt_pixels * mx * my / 1e6,
-        crypt_area_pct=100 * crypt_pixels / mucosa_pixels if mucosa_pixels else None,
+        crypt_area_pct=100 * crypt_pixels / mucosa_pixels
+        if mucosa_pixels
+        else None,
     )
     flags = [f for f in result["qc_flags"] if f not in RAW_SEGMENTATION_FLAGS]
     if not mucosa_pixels:
@@ -185,7 +218,9 @@ def _correct_masks(raw_rgb, corrected_rgb, result, weights, stage):
         flags.append("mucosa_on_image_edge")
     result["qc_flags"] = [*flags, "camera_illumination_corrected"]
     for name, mask in (("mucosa_mask", mucosa), ("crypt_mask", crypt)):
-        Image.fromarray(mask.astype(np.uint8) * 255).save(stage / f"{name}.png")
+        Image.fromarray(mask.astype(np.uint8) * 255).save(
+            stage / f"{name}.png"
+        )
     result["crypt_component_count"] = pipeline.components(
         crypt, mx, my, stage / "crypt_components.csv"
     )
@@ -193,9 +228,17 @@ def _correct_masks(raw_rgb, corrected_rgb, result, weights, stage):
 
 
 def analyze(
-    path, destination, *, mpp=None, fallback_mpp=None, weights=None, display_name=None
+    path,
+    destination,
+    *,
+    mpp=None,
+    fallback_mpp=None,
+    weights=None,
+    display_name=None,
 ):
-    """Analyze the original once, optionally adapt segmentation and publish the full result atomically."""
+    """Analyze the original once, optionally adapt segmentation and
+    publish the full result atomically.
+    """
     path, destination = Path(path), Path(destination)
     if destination.exists():
         raise ValueError("Choose a new result directory.")
@@ -237,7 +280,10 @@ def analyze(
         if info["corrected"]:
             _correct_masks(section.rgb, corrected, result, weights, stage)
         elif info["decision"] == "review":
-            result["qc_flags"] = [*result["qc_flags"], "strong_color_cast_review"]
+            result["qc_flags"] = [
+                *result["qc_flags"],
+                "strong_color_cast_review",
+            ]
             result["measurement_status"] = "review_color_cast"
         if info["strong_cast"]:
             result["qc_flags"].append("raw_shan_grade_color_sensitive")

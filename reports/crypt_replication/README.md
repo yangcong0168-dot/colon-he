@@ -24,7 +24,7 @@ On an Intel Core i7-11700K, both pipelines together took approximately **19.8 mi
 
 ## Run the analysis on your own images
 
-On Windows, double-click **Start_Experimental_Crypt.cmd** in the repository root and select one native-resolution transverse mouse colon H&E image. Alternatively, run the following command in PowerShell from the repository root. The example uses 0.5847953216374269 µm/pixel because the 200 µm scale bar on this public image spans 342 native pixels. Use the actual microscope calibration for your own image.
+On Windows, double-click **Start_Experimental_Crypt.py** in the repository root and select one native-resolution transverse mouse colon H&E image. Alternatively, run the following command in PowerShell from the repository root. The example uses 0.5847953216374269 µm/pixel because the 200 µm scale bar on this public image spans 342 native pixels. Use the actual microscope calibration for your own image.
 
 ```powershell
 python tools/experimental_crypt.py "../colon_data/impc_replication/images/037ef98db6c125dee4fade4333baf866_s1.jpg" --mpp 0.5847953216374269 --out "experimental_outputs/first_mouse"

@@ -6,7 +6,9 @@ Try a bundled H&E image with a published reference score. On the 0–3 epithelia
 
 ## Run the Windows app
 
-After setup, double-click **Start_Colon_HE.cmd** to check the model weights and open the local web app. Choose a color image containing one colon ring and click **Run analysis**. You can download the overlay, both segmentation masks, a CSV of connected regions, and a JSON file containing all measurements.
+After setup, run `python Start_Colon_HE.py` from the repository root (or double-click the file on Windows) to check the model weights and open the local web app. Choose a color image containing one colon ring and click **Run analysis**. You can download the overlay, both segmentation masks, a CSV of connected regions, and a JSON file containing all measurements.
+
+On the result page, choose a zoom level and overlay opacity, then select **Apply view**. These controls use the saved masks and the original image. They do not rerun inference. The web interface, graphical launcher, image analysis, and statistics are implemented in Python.
 
 | Output | Interpretation |
 |---|---|
@@ -33,7 +35,7 @@ The web app listens on `127.0.0.1:8765` and writes each analysis to a new direct
 
 ### Exploratory measurements with the independent crypt model
 
-On Windows, double-click **Start_Experimental_Crypt.cmd**, or run `python tools/experimental_crypt.py IMAGE --mpp MICRONS_PER_PIXEL --out NEW_DIRECTORY`. This exports the experimental masks, an overlay on the original image, and a quality-control JSON file. Supply the measured pixel size for ordinary microscope photos. You can omit `--mpp` when the OME metadata or slide scanner provides physical calibration.
+Run `python Start_Experimental_Crypt.py` for the graphical launcher, or run `python tools/experimental_crypt.py IMAGE --mpp MICRONS_PER_PIXEL --out NEW_DIRECTORY`. This exports the experimental masks, an overlay on the original image, and a quality-control JSON file. Supply the measured pixel size for ordinary microscope photos. You can omit `--mpp` when the OME metadata or slide scanner provides physical calibration.
 
 In a separate, prespecified test of 20 IMPC mice, the experimental model produced a measurable crypt area fraction for all 20 photos. Spearman's rank correlation with the published epithelial subscore was −0.498 (95% mouse-bootstrap interval −0.836 to −0.030). The default model detected no crypts in 19 of the same 20 images. This cohort has no manual crypt or mucosal outlines, so it cannot establish the accuracy of the area measurements. Using the area fraction to predict an individual mouse's pathology score also requires separate validation. [Example command, output interpretation, and results for each mouse](reports/crypt_replication/README.md)
 
@@ -100,7 +102,7 @@ Shan’s gland network uses overlapping 512-pixel tiles at 0.5 µm/px. A validat
 
 The [combined scored-photo index](manifests/impc_scored_photos.csv) links every eligible section to its native image URL, original epithelial subscore, specimen, section number, pixel digest and locked study role. It covers **1,916 distinct images from 958 mice** over three studies. The primary study used 441/139/154 mice for training/validation/testing. A second study used 37 new mice for date- and litter-independent testing. A third targeted 192 more animals and analyzed 92/32/63 for additional training/validation/testing. Data-quality exclusions were applied to entire animals. [Expanded training study](reports/impc_expansion/README.md) · [Separate test of atrophic crypts](reports/atrophy_challenge/README.md)
 
-On the upload page, select **Also run the experimental crypt model** to see both overlays and the independent epithelial injury estimate for the same calibrated image. The standalone experimental launcher creates a results directory under `Experimental_Crypt_Results` beside the source image. If that location is read-only, you can choose another directory. In the experimental overlay, cyan marks mucosa and bright green marks crypts. On three expert-outlined Shan images containing mostly normal crypts, this workflow achieved an end-to-end crypt Dice score of 0.886 and a mean absolute error in crypt area fraction of 3.32 percentage points. [Standalone launcher](Start_Experimental_Crypt.cmd) · [Comparison with expert outlines](reports/experimental_mask_agreement/README.md)
+On the upload page, select **Also run the experimental crypt model** to see both overlays and the independent epithelial injury estimate for the same calibrated image. The standalone experimental launcher creates a results directory under `Experimental_Crypt_Results` beside the source image. If that location is read-only, you can choose another directory. In the experimental overlay, cyan marks mucosa and bright green marks crypts. On three expert-outlined Shan images containing mostly normal crypts, this workflow achieved an end-to-end crypt Dice score of 0.886 and a mean absolute error in crypt area fraction of 3.32 percentage points. [Standalone launcher](Start_Experimental_Crypt.py) · [Comparison with expert outlines](reports/experimental_mask_agreement/README.md)
 
 - Read [held-out results and limits](reports/RESULTS.md) before interpreting a prediction as an experimental finding.
 - Compare the [same-center date/litter replication](reports/impc_replication/README.md), [independent-source crypt-area challenge](reports/area_results.md) and [paired self-training experiment](reports/self_training/README.md). Run `python tools/check_report_numbers.py` to cross-check the published measurements directly from the CSV files using the Python standard library.

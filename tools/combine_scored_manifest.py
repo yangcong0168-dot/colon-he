@@ -1,4 +1,4 @@
-"""Collect the three scored IMPC cohorts without reassigning any animal's role."""
+"""Combine three scored IMPC cohorts using their original study roles."""
 
 import argparse
 import csv
@@ -23,15 +23,20 @@ FIELDS = (
 
 
 def read(path):
+    """Load the source inventory or the associated scored-photo table."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def record(cohort, source, value, digest):
+    """Pair a photo and its subscore while retaining its study role."""
     n = int(source["section"])
     if n not in (1, 2) or not (0 <= float(value) <= 3):
         raise ValueError(
-            "Image section or epithelial subscore is outside its source definition."
+            (
+                "Image section or epithelial subscore is outside its "
+                "source definition."
+            )
         )
     identity = {key: source[key] for key in FIELDS[1:9]}
     return dict(
@@ -44,6 +49,7 @@ def record(cohort, source, value, digest):
 
 
 def main(reports, original, replication_audit, output):
+    """Merge cohorts and check each mouse's section pair."""
     rows = []
     for source in read(original):
         if source["eligible"] == "True":
@@ -69,13 +75,20 @@ def main(reports, original, replication_audit, output):
         ),
     ):
         directory = reports / cohort
-        images = {r["observation_id"]: r for r in read(directory / "cohort_lock.csv")}
-        hashes = {r["observation_id"]: r["native_rgb_sha256"] for r in read(audit)}
+        images = {
+            r["observation_id"]: r for r in read(directory / "cohort_lock.csv")
+        }
+        hashes = {
+            r["observation_id"]: r["native_rgb_sha256"] for r in read(audit)
+        }
         for label in labels:
             case = images[label["observation_id"]]
             if any(case[k] != label[k] for k in ("specimen_id", "section")):
                 raise ValueError(
-                    "Specimen or section mismatch while joining original scoring."
+                    (
+                        "Specimen or section mismatch while joining "
+                        "original scoring."
+                    )
                 )
             rows.append(
                 record(
@@ -86,7 +99,9 @@ def main(reports, original, replication_audit, output):
                 )
             )
     for key in ("decoded_rgb_sha256", "observation_id", "source_url"):
-        if any(not r[key] for r in rows) or len({r[key] for r in rows}) != len(rows):
+        if any(not r[key] for r in rows) or len({r[key] for r in rows}) != len(
+            rows
+        ):
             raise ValueError("Missing or repeated " + key)
     animals = defaultdict(list)
     for row in rows:
@@ -96,20 +111,28 @@ def main(reports, original, replication_audit, output):
             sorted(r["section"] for r in group) != ["1", "2"]
             or len({(r["cohort"], r["split"]) for r in group}) != 1
         ):
-            raise ValueError("An included mouse is not a pair in one locked partition.")
+            raise ValueError(
+                "An included mouse is not a pair in one locked partition."
+            )
     with output.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
         writer.writeheader()
         writer.writerows(rows)
     print("Native source photos", len(rows), "distinct mice", len(animals))
-    print(dict(Counter((p[0]["cohort"], p[0]["split"]) for p in animals.values())))
+    print(
+        dict(
+            Counter((p[0]["cohort"], p[0]["split"]) for p in animals.values())
+        )
+    )
 
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reports", type=Path, default=ROOT / "reports")
     p.add_argument(
-        "--primary", type=Path, default=ROOT / "manifests/impc_numbered_sections.csv"
+        "--primary",
+        type=Path,
+        default=ROOT / "manifests/impc_numbered_sections.csv",
     )
     p.add_argument(
         "--replication-audit",

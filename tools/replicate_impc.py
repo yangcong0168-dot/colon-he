@@ -1,4 +1,6 @@
-"""Locked unseen-experiment-date and unseen-litter replication of the frozen IMPC scorer."""
+"""Locked unseen-experiment-date and unseen-litter replication of the
+frozen IMPC scorer.
+"""
 
 import argparse
 import hashlib
@@ -25,6 +27,7 @@ from fetch_impc_histology import (
     write_csv,
 )
 from PIL import Image
+from study_sources import matches_study_file
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT))
@@ -34,26 +37,34 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 
 def hashfile(path):
+    """Compute the SHA-256 digest of a replication input or output file."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def utc():
+    """Return the timezone-aware UTC timestamp used in study records."""
     return datetime.now(UTC).isoformat()
 
 
 def save_new(path, content):
+    """Write a JSON study record without replacing an existing lock."""
     with path.open("x", encoding="utf-8") as f:
         json.dump(content, f, indent=2, allow_nan=False)
         f.write("\n")
 
 
 def select(a):
+    """Prespecify new mice and numbered sections from independent litters."""
     original = read_csv(a.primary / "cohort_lock.csv")
-    pilots = {r["specimen_id"] for r in read_csv(a.primary / "pilot_sources.csv")}
+    pilots = {
+        r["specimen_id"] for r in read_csv(a.primary / "pilot_sources.csv")
+    }
     old_mice = {r["specimen_id"] for r in original}
     old_external = {r["external_sample_id"] for r in original}
     old_experiments = {r["experiment_id"] for r in original}
-    old_dates = {r["experiment_date"][:10] for r in original if r["experiment_date"]}
+    old_dates = {
+        r["experiment_date"][:10] for r in original if r["experiment_date"]
+    }
     old_litters = {r["litter_id"] for r in original if r["litter_id"]}
     increments = {
         r["observation_id"]: r for r in upstream(a.primary, "image_increments")
@@ -99,8 +110,13 @@ def select(a):
         for n, r in sorted(items):
             oid = r["observation_id"]
             inc = increments.get(oid, {})
-            archive = f"WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/{r['biological_sample_group']}/{oid}.jpg"
-            if archive not in files or str(inc.get("increment_value")) != str(n):
+            archive = (
+                "WTSI/DSS_001/DSS_DSS_001/DSS_DSS_018_001/"
+                f"{r['biological_sample_group']}/{oid}.jpg"
+            )
+            if archive not in files or str(inc.get("increment_value")) != str(
+                n
+            ):
                 break
             size, attrs = files[archive]
             keys = (
@@ -109,7 +125,10 @@ def select(a):
                 "experiment_id",
                 "specimen_id",
             )
-            if any(str(attrs.get(k)) != r[k] or str(inc.get(k)) != r[k] for k in keys):
+            if any(
+                str(attrs.get(k)) != r[k] or str(inc.get(k)) != r[k]
+                for k in keys
+            ):
                 break
             if inc.get("download_file_path") != r["download_file_path"]:
                 break
@@ -125,26 +144,38 @@ def select(a):
                     "date_of_experiment": date,
                     "image": f"images/{m}_s{n}.jpg",
                     "source_url": BIOSTUDIES + archive,
-                    "source_filename": r["download_file_path"].rsplit("/", 1)[-1],
+                    "source_filename": r["download_file_path"].rsplit("/", 1)[
+                        -1
+                    ],
                     "source_bytes": size,
                 }
             )
         if len(pair) == 2:
             rows.extend(pair)
     if len(rows) != 74 or len({r["external_sample_id"] for r in rows}) != 37:
-        raise ValueError("Source changed since the 37-mouse feasibility count.")
-    if (a.out / "protocol.json").exists() or (a.data / "cohort_lock.csv").exists():
-        raise FileExistsError("A prospectively locked replication already exists.")
+        raise ValueError(
+            "Source changed since the 37-mouse feasibility count."
+        )
+    if (a.out / "protocol.json").exists() or (
+        a.data / "cohort_lock.csv"
+    ).exists():
+        raise FileExistsError(
+            "A prospectively locked replication already exists."
+        )
     a.out.mkdir(parents=True, exist_ok=True)
     a.data.mkdir(parents=True, exist_ok=True)
     write_csv(a.data / "cohort_lock.csv", rows)
     shutil.copyfile(a.data / "cohort_lock.csv", a.out / "cohort_lock.csv")
-    frozen = json.loads((a.weights / "impc_freeze.json").read_text(encoding="utf-8"))
+    frozen = json.loads(
+        (a.weights / "impc_freeze.json").read_text(encoding="utf-8")
+    )
     if (
         frozen["model_sha256"] != hashfile(a.weights / "impc_injury.json")
         or frozen["endpoint"] != "section"
     ):
-        raise ValueError("Frozen primary section model differs from its checksum.")
+        raise ValueError(
+            "Frozen primary section model differs from its checksum."
+        )
     protocol = {
         "locked_utc": utc(),
         "candidate_mice": 37,
@@ -155,12 +186,44 @@ def select(a):
         "original_lock_sha256": hashfile(a.primary / "cohort_lock.csv"),
         "frozen_model_sha256": frozen["model_sha256"],
         "original_freeze_sha256": hashfile(a.weights / "impc_freeze.json"),
-        "selection": "All eligible numbered pairs outside original 750 and optical pilots. Nonempty date_of_experiment calendar day and litter ID must both be absent from all 750. No score use, replacement or adaptation.",
-        "source_qc": "Original listed JPEG sizes, independent image-series numbers and mouse/experiment identifiers; require both native canonical 3664x2748 RGB images. Exclude whole pair if native RGB duplicates any primary or pilot or other replication photo.",
-        "sequence": "Freeze original model; lock all 37 animals; acquire and check native pixels; save and hash continuous predictions before retrieving any replication scores; then open original scored phenotypes only for these animals.",
-        "label_qc": "Require unique complete 11 source phenotype entries across both sections, finite four-component scores in [0,3] and section totals and mouse average in [0,12]. Use the official epithelial grade for the matching section number.",
-        "metrics": "Clip frozen continuous predictions to [0,3]. Mouse-equal mean absolute error and exact rounded-band agreement, floor(score+0.5), with percentiles of 10000 resamples of independent mice (seed 20261207). Also report fixed development baselines and an unweighted confusion table. No model adjustment.",
-        "interpretation": "Independent images and animals on previously unseen recorded experiment dates and litters, within the same source center and protocol; dates can precede or overlap the time span of the primary cohort. Mouse bootstrap does not capture residual within-litter or within-date dependence.",
+        ("selection"): (
+            "All eligible numbered pairs outside original 750 and optical "
+            "pilots. Nonempty date_of_experiment calendar day and litter ID "
+            "must both be absent from all 750. No score use, replacement or "
+            "adaptation."
+        ),
+        ("source_qc"): (
+            "Original listed JPEG sizes, independent image-series numbers and "
+            "mouse/experiment identifiers; require both native canonical "
+            "3664x2748 RGB images. Exclude whole pair if native RGB "
+            "duplicates any primary or pilot or other replication photo."
+        ),
+        ("sequence"): (
+            "Freeze original model; lock all 37 animals; acquire and check "
+            "native pixels; save and hash continuous predictions before "
+            "retrieving any replication scores; then open original scored "
+            "phenotypes only for these animals."
+        ),
+        ("label_qc"): (
+            "Require unique complete 11 source phenotype entries across both "
+            "sections, finite four-component scores in [0,3] and section "
+            "totals and mouse average in [0,12]. Use the official epithelial "
+            "grade for the matching section number."
+        ),
+        ("metrics"): (
+            "Clip frozen continuous predictions to [0,3]. Mouse-equal mean "
+            "absolute error and exact rounded-band agreement, "
+            "floor(score+0.5), with percentiles of 10000 resamples of "
+            "independent mice (seed 20261207). Also report fixed development "
+            "baselines and an unweighted confusion table. No model adjustment."
+        ),
+        ("interpretation"): (
+            "Independent images and animals on previously unseen recorded "
+            "experiment dates and litters, within the same source center and "
+            "protocol; dates can precede or overlap the time span of the "
+            "primary cohort. Mouse bootstrap does not capture residual "
+            "within-litter or within-date dependence."
+        ),
     }
     save_new(a.out / "protocol.json", protocol)
     with (a.out / "protocol.sha256").open("x", encoding="ascii") as proof:
@@ -182,30 +245,39 @@ def select(a):
 
 
 def locked(a):
-    if (a.out / "protocol.sha256").read_text(encoding="ascii").strip() != hashfile(
-        a.out / "protocol.json"
-    ):
+    """Verify the protocol and cohort hashes before returning selected mice."""
+    if (a.out / "protocol.sha256").read_text(
+        encoding="ascii"
+    ).strip() != hashfile(a.out / "protocol.json"):
         raise ValueError("Prospectively registered protocol content changed.")
     record = json.loads((a.out / "protocol.json").read_text(encoding="utf-8"))
     if (
         record["cohort_lock_sha256"] != hashfile(a.data / "cohort_lock.csv")
-        or record["original_lock_sha256"] != hashfile(a.primary / "cohort_lock.csv")
-        or record["frozen_model_sha256"] != hashfile(a.weights / "impc_injury.json")
-        or record["original_freeze_sha256"] != hashfile(a.weights / "impc_freeze.json")
+        or record["original_lock_sha256"]
+        != hashfile(a.primary / "cohort_lock.csv")
+        or record["frozen_model_sha256"]
+        != hashfile(a.weights / "impc_injury.json")
+        or record["original_freeze_sha256"]
+        != hashfile(a.weights / "impc_freeze.json")
     ):
         raise ValueError("Locked cohort or frozen model changed.")
     return read_csv(a.data / "cohort_lock.csv")
 
 
 def fetch(a):
+    """Download the prespecified photographs and record their pixel hashes."""
     rows = locked(a)
     with ThreadPoolExecutor(max_workers=8) as pool:
         acquired = list(pool.map(lambda row: acquire(a.data, row), rows))
     write_csv(a.data / "files.csv", acquired)
     checked = []
     reasons = defaultdict(set)
-    template = make_ruler_template(a.primary, read_csv(a.primary / "cohort_lock.csv"))
-    old = {r["native_rgb_sha256"] for r in read_csv(a.primary / "pixel_audit.csv")}
+    template = make_ruler_template(
+        a.primary, read_csv(a.primary / "cohort_lock.csv")
+    )
+    old = {
+        r["native_rgb_sha256"] for r in read_csv(a.primary / "pixel_audit.csv")
+    }
     for r in read_csv(a.primary / "pilot_sources.csv"):
         with Image.open(a.primary / r["image"]) as im:
             import struct
@@ -221,7 +293,9 @@ def fetch(a):
         if int(r["source_bytes"]) != q["byte_count"]:
             raise ValueError("Archive size differs.")
         if q["native_rgb_sha256"] in old:
-            reasons[r["specimen_id"]].add("duplicate RGB with primary or pilot")
+            reasons[r["specimen_id"]].add(
+                "duplicate RGB with primary or pilot"
+            )
         if (q["width"], q["height"]) != (3664, 2748):
             reasons[r["specimen_id"]].add("noncanonical native dimensions")
         checked.append(q)
@@ -249,6 +323,7 @@ def fetch(a):
 
 
 def predict(a):
+    """Apply the frozen grade model before linking the reference scores."""
     from colon_he import impc, transfer
 
     rows = locked(a)
@@ -259,24 +334,40 @@ def predict(a):
         ] != hashfile(a.out / "predictions.csv"):
             raise ValueError("Locked replication predictions differ.")
         return
-    frozen = json.loads((a.weights / "impc_freeze.json").read_text(encoding="utf-8"))
+    frozen = json.loads(
+        (a.weights / "impc_freeze.json").read_text(encoding="utf-8")
+    )
+    source = PROJECT / "colon_he/impc.py"
     current = hashlib.sha256(
-        (PROJECT / "colon_he/impc.py").read_bytes().replace(b"\r\n", b"\n")
+        source.read_bytes().replace(b"\r\n", b"\n")
     ).hexdigest()
-    if current != frozen["features_sha256"]:
-        raise ValueError("Primary feature-extraction source differs from freeze.")
+    if not matches_study_file(source, frozen["features_sha256"], current):
+        raise ValueError(
+            "Primary feature-extraction source differs from freeze."
+        )
     decisions = read_csv(a.out / "media_decisions.csv")
-    if {r["specimen_id"] for r in decisions} != {r["specimen_id"] for r in rows}:
-        raise ValueError("Media audit did not consider the entire locked cohort.")
+    if {r["specimen_id"] for r in decisions} != {
+        r["specimen_id"] for r in rows
+    }:
+        raise ValueError(
+            "Media audit did not consider the entire locked cohort."
+        )
     good = {r["specimen_id"] for r in decisions if r["media_eligible"] == "1"}
-    pixels = {r["observation_id"]: r for r in read_csv(a.data / "pixel_audit.csv")}
-    encoder = transfer.load_encoder(a.weights / "mobilenet_v3_small_imagenet.h5")
+    pixels = {
+        r["observation_id"]: r for r in read_csv(a.data / "pixel_audit.csv")
+    }
+    encoder = transfer.load_encoder(
+        a.weights / "mobilenet_v3_small_imagenet.h5"
+    )
     output = []
     for r in rows:
         if r["specimen_id"] not in good:
             continue
         image = a.data / r["image"]
-        if hashfile(image) != pixels[r["observation_id"]]["source_jpeg_sha256"]:
+        if (
+            hashfile(image)
+            != pixels[r["observation_id"]]["source_jpeg_sha256"]
+        ):
             raise ValueError(f"Source bytes changed: {r['observation_id']}")
         try:
             res = impc.predict(
@@ -293,7 +384,10 @@ def predict(a):
             reason = str(exc)
         output.append(
             {
-                **{k: r[k] for k in ("specimen_id", "section", "observation_id")},
+                **{
+                    k: r[k]
+                    for k in ("specimen_id", "section", "observation_id")
+                },
                 "prediction": score,
                 "unscored_reason": reason,
             }
@@ -313,13 +407,18 @@ def predict(a):
 
 
 def get_references(a, mice):
-    # The targeted official query contains only replication animals. This function
+    # The targeted official query contains only replication animals. This
+    # function
     # is reachable only after the SHA-verified prediction file is finalized.
+    """Retrieve the numbered epithelial subscores for the selected mice."""
     raw = a.data / "scored_source_after_predictions.json"
     if not raw.exists():
         targets = " OR ".join('"' + m + '"' for m in sorted(mice))
         params = " OR ".join(f'"DSS_DSS_{i:03}_001"' for i in range(1, 12))
-        query = f"procedure_stable_id:DSS_DSS_001 AND specimen_id:({targets}) AND parameter_stable_id:({params})"
+        query = (
+            f"procedure_stable_id:DSS_DSS_001 AND specimen_id:({targets}) AND "
+            f"parameter_stable_id:({params})"
+        )
         url = (
             SOLR
             + "experiment/select?"
@@ -328,7 +427,10 @@ def get_references(a, mice):
                     "q": query,
                     "rows": 1000,
                     "sort": "observation_id asc",
-                    "fl": "specimen_id,external_sample_id,experiment_id,parameter_stable_id,observation_id,data_point",
+                    ("fl"): (
+                        "specimen_id,external_sample_id,experiment_id,"
+                        "parameter_stable_id,observation_id,data_point"
+                    ),
                     "wt": "json",
                 }
             )
@@ -351,6 +453,7 @@ def get_references(a, mice):
 
 
 def metrics(ref, pred, mice, samples):
+    """Estimate prediction error and uncertainty by resampling whole mice."""
     ref = np.asarray(ref, float)
     pred = np.asarray(pred, float)
     mice = np.asarray(mice)
@@ -377,14 +480,19 @@ def metrics(ref, pred, mice, samples):
 
 
 def evaluate(a):
+    """Link frozen predictions to scores and report replication performance."""
     rows = locked(a)
-    proof = json.loads((a.out / "predictions_locked.json").read_text(encoding="utf-8"))
+    proof = json.loads(
+        (a.out / "predictions_locked.json").read_text(encoding="utf-8")
+    )
     if (
         hashfile(a.out / "predictions.csv") != proof["predictions_sha256"]
-        or proof["media_decisions_sha256"] != hashfile(a.out / "media_decisions.csv")
+        or proof["media_decisions_sha256"]
+        != hashfile(a.out / "media_decisions.csv")
         or proof["pixel_audit_sha256"] != hashfile(a.data / "pixel_audit.csv")
         or proof["cohort_lock_sha256"] != hashfile(a.data / "cohort_lock.csv")
-        or proof["frozen_model_sha256"] != hashfile(a.weights / "impc_injury.json")
+        or proof["frozen_model_sha256"]
+        != hashfile(a.weights / "impc_injury.json")
     ):
         raise ValueError("Predictions or frozen model changed before scoring.")
     predictions = read_csv(a.out / "predictions.csv")
@@ -422,7 +530,8 @@ def evaluate(a):
             continue
         vals = {i: float(scores[i][0]["data_point"]) for i in range(1, 12)}
         if not all(
-            np.isfinite(v) and 0 <= v <= (3 if i <= 8 else 12) for i, v in vals.items()
+            np.isfinite(v) and 0 <= v <= (3 if i <= 8 else 12)
+            for i, v in vals.items()
         ):
             reasons[m] = "source phenotype outside rubric"
             continue
@@ -440,14 +549,18 @@ def evaluate(a):
     if (a.out / "results.json").exists():
         raise FileExistsError("Replication already evaluated.")
     write_csv(a.out / "sections.csv", scored)
-    all_reasons = [{"specimen_id": m, "reason": v} for m, v in sorted(reasons.items())]
+    all_reasons = [
+        {"specimen_id": m, "reason": v} for m, v in sorted(reasons.items())
+    ]
     write_csv(a.out / "exclusions.csv", all_reasons, ["specimen_id", "reason"])
     mice = [r["specimen_id"] for r in scored]
     ref = [r["epithelium_reference"] for r in scored]
     estimates = [float(r["prediction"]) for r in scored]
     n = len(set(mice))
     samples = np.random.default_rng(20261207).integers(0, n, size=(10000, n))
-    model = json.loads((a.weights / "impc_injury.json").read_text(encoding="utf-8"))
+    model = json.loads(
+        (a.weights / "impc_injury.json").read_text(encoding="utf-8")
+    )
     old = read_csv(a.primary / "cohort_lock.csv")
     date0 = {r["experiment_date"][:10] for r in old}
     lit0 = {r["litter_id"] for r in old}
@@ -478,7 +591,9 @@ def evaluate(a):
             "duplicate RGB" in r for r in reasons.values()
         ),
         "same_source_center": "WTSI",
-        "confidence_interval_unit": "mouse, percentile bootstrap, 10000 draws, seed 20261207",
+        ("confidence_interval_unit"): (
+            "mouse, percentile bootstrap, 10000 draws, seed 20261207"
+        ),
         "frozen_model": metrics(ref, estimates, mice, samples),
     }
     for field in ("mean_baseline", "median_baseline", "modal_grade_baseline"):
@@ -505,13 +620,20 @@ def evaluate(a):
 
 
 def main():
+    """Run the requested replication phase using its locked inputs."""
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("stage", choices=("select", "fetch", "predict", "evaluate"))
-    p.add_argument("--primary", type=Path, default=PROJECT.parent / "colon_data/impc")
     p.add_argument(
-        "--data", type=Path, default=PROJECT.parent / "colon_data/impc_replication"
+        "--primary", type=Path, default=PROJECT.parent / "colon_data/impc"
     )
-    p.add_argument("--out", type=Path, default=PROJECT / "reports/impc_replication")
+    p.add_argument(
+        "--data",
+        type=Path,
+        default=PROJECT.parent / "colon_data/impc_replication",
+    )
+    p.add_argument(
+        "--out", type=Path, default=PROJECT / "reports/impc_replication"
+    )
     p.add_argument("--weights", type=Path, default=PROJECT / "weights")
     a = p.parse_args()
     if a.stage == "select":

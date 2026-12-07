@@ -37,11 +37,13 @@ CANDIDATES = [
 
 
 def read_csv(path):
+    """Read UTF-8 manifest or reference rows as named fields."""
     with path.open(encoding="utf-8-sig", newline="") as stream:
         return list(csv.DictReader(stream))
 
 
 def write_csv(path, rows):
+    """Save the ordered fields of the per-section measurement rows."""
     with path.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -49,6 +51,7 @@ def write_csv(path, rows):
 
 
 def load_rows(manifest, partition, require_complete=True):
+    """Validate the nonduplicate section records in a single partition."""
     rows = [
         r
         for r in read_csv(manifest)
@@ -56,20 +59,31 @@ def load_rows(manifest, partition, require_complete=True):
     ]
     allowed = set(ASSIGNED[partition].split())
     actual = {r["mouse_id"].rsplit("-", 1)[-1] for r in rows}
-    if not actual.issubset(allowed) or (require_complete and actual != allowed):
+    if not actual.issubset(allowed) or (
+        require_complete and actual != allowed
+    ):
         raise ValueError(
-            f"{partition} inventory does not match the locked mice: {actual ^ allowed}."
+            (
+                f"{partition} inventory does not match the locked mice: "
+                f"{actual ^ allowed}."
+            )
         )
-    hashes = [r["decoded_rgb_sha256"] for r in rows if r.get("decoded_rgb_sha256")]
+    hashes = [
+        r["decoded_rgb_sha256"] for r in rows if r.get("decoded_rgb_sha256")
+    ]
     if len(set(hashes)) != len(hashes):
         raise ValueError("Duplicate decoded image in inventory.")
     return rows
 
 
 def features(rows, base, cache, extractor, encoder_pool):
-    """Prepare features without labels; content hash/feature version identify cache."""
+    """Prepare features without labels; content hash/feature version
+    identify cache.
+    """
     version = (
-        severity.FEATURE_VERSION if extractor == "texture" else transfer.FEATURE_VERSION
+        severity.FEATURE_VERSION
+        if extractor == "texture"
+        else transfer.FEATURE_VERSION
     )
     cache = cache / version
     cache.mkdir(exist_ok=True, parents=True)
@@ -86,13 +100,18 @@ def features(rows, base, cache, extractor, encoder_pool):
         else:
             with Image.open(file) as im:
                 rgb = np.asarray(im.convert("RGB"))
-            mx, my = float(row.get("mpp_x") or 0.5), float(row.get("mpp_y") or 0.5)
+            mx, my = (
+                float(row.get("mpp_x") or 0.5),
+                float(row.get("mpp_y") or 0.5),
+            )
             if extractor == "texture":
                 values, _ = severity.texture_features(rgb, mx, my)
             else:
                 if "encoder" not in encoder_pool:
                     encoder_pool["encoder"] = transfer.load_encoder()
-                values, _ = transfer.embedding(rgb, encoder_pool["encoder"], mx, my)
+                values, _ = transfer.embedding(
+                    rgb, encoder_pool["encoder"], mx, my
+                )
             with tempfile.TemporaryDirectory(dir=cache) as stage:
                 part = Path(stage) / "vector.npy"
                 np.save(part, values)
@@ -104,6 +123,7 @@ def features(rows, base, cache, extractor, encoder_pool):
 
 
 def targets(rows, label_path):
+    """Match each section to the single reference score for its mouse."""
     label_rows = read_csv(label_path)
     lut = {r["mouse_id"]: float(r["epithelial_change_z"]) for r in label_rows}
     if len(lut) != len(label_rows):
@@ -112,12 +132,15 @@ def targets(rows, label_path):
 
 
 def weights(ids):
+    """Assign sections inverse counts so each mouse has equal total weight."""
     counts = Counter(ids)
     return np.array([1.0 / counts[i] for i in ids])
 
 
 def fit_model(x, y, ids, kind, penalty, source):
-    """Use a dual ridge solve for high-dimensional transfer features and few mice."""
+    """Use a dual ridge solve for high-dimensional transfer features and
+    few mice.
+    """
     w = weights(ids)
     mu = np.average(x, axis=0, weights=w)
     scale = np.sqrt(np.average((x - mu) ** 2, axis=0, weights=w))
@@ -143,7 +166,9 @@ def fit_model(x, y, ids, kind, penalty, source):
         return result
     if kind == "rbf":
         gamma = 1.0 / z.shape[1]
-        kernel = np.exp(-np.sum((z[:, None, :] - z[None, :, :]) ** 2, axis=2) * gamma)
+        kernel = np.exp(
+            -np.sum((z[:, None, :] - z[None, :, :]) ** 2, axis=2) * gamma
+        )
         result.update(gamma=gamma, anchors=z.tolist())
     else:
         kernel = z @ z.T
@@ -153,6 +178,7 @@ def fit_model(x, y, ids, kind, penalty, source):
 
 
 def assess(rows, y, z):
+    """Evaluate section estimates and group results by source mouse."""
     groups = np.array([r["mouse_id"] for r in rows])
     mice = []
     for mouse in sorted(set(groups)):
@@ -168,13 +194,17 @@ def assess(rows, y, z):
                 section_mae_z=float(np.abs(z[mask] - y[mask]).mean()),
                 section_band_accuracy=float(
                     np.mean(
-                        [severity.band(i) == severity.band(y[mask][0]) for i in z[mask]]
+                        [
+                            severity.band(i) == severity.band(y[mask][0])
+                            for i in z[mask]
+                        ]
                     )
                 ),
             )
         )
     metrics = ordinal_summary(
-        [r["reference_z"] for r in mice], [r["prediction_mean_z"] for r in mice]
+        [r["reference_z"] for r in mice],
+        [r["prediction_mean_z"] for r in mice],
     )
     metrics["single_section_mouse_macro_mae_z"] = float(
         np.mean([r["section_mae_z"] for r in mice])
@@ -187,10 +217,16 @@ def assess(rows, y, z):
 
 
 def _stored(path, obj):
-    path.write_text(json.dumps(obj, indent=2, allow_nan=False), encoding="utf-8")
+    """Save finite model parameters or performance metrics as UTF-8 JSON."""
+    path.write_text(
+        json.dumps(obj, indent=2, allow_nan=False), encoding="utf-8"
+    )
 
 
 def execute(stage, manifest, cache, model_dir, out):
+    """Run feature preparation, model selection, or held-out grade
+    evaluation.
+    """
     os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "3")
     os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
     out.mkdir(exist_ok=True, parents=True)
@@ -206,7 +242,10 @@ def execute(stage, manifest, cache, model_dir, out):
         x = {}
         for source in ("texture", "transfer"):
             for p in partitions:
-                print(f"Extracting {source}: {p}, {len(data[p])} sections", flush=True)
+                print(
+                    f"Extracting {source}: {p}, {len(data[p])} sections",
+                    flush=True,
+                )
                 x[p, source] = features(data[p], base, cache, source, net)
         if stage == "prepare":
             return
@@ -214,7 +253,10 @@ def execute(stage, manifest, cache, model_dir, out):
             raise ValueError(
                 "A frozen grade model exists; select a new model directory."
             )
-        y = {p: targets(data[p], base / f"figure9_labels_{p}.csv") for p in partitions}
+        y = {
+            p: targets(data[p], base / f"figure9_labels_{p}.csv")
+            for p in partitions
+        }
         ids = {p: [r["mouse_id"] for r in data[p]] for p in partitions}
         evaluated = []
         for kind, source, a in CANDIDATES:
@@ -225,11 +267,16 @@ def execute(stage, manifest, cache, model_dir, out):
             metric, mice = assess(data["val"], y["val"], pred)
             evaluated.append(
                 dict(
-                    kind=kind, source=source, penalty=a, metrics=metric, per_mouse=mice
+                    kind=kind,
+                    source=source,
+                    penalty=a,
+                    metrics=metric,
+                    per_mouse=mice,
                 )
             )
         winner = min(
-            evaluated, key=lambda r: r["metrics"]["single_section_mouse_macro_mae_z"]
+            evaluated,
+            key=lambda r: r["metrics"]["single_section_mouse_macro_mae_z"],
         )
         source = winner["source"]
         final = fit_model(
@@ -247,11 +294,18 @@ def execute(stage, manifest, cache, model_dir, out):
             reference_doi="10.1371/journal.pone.0252429.g009",
             reference_unit="mouse",
             development_mice=sorted(set(ids["train"] + ids["val"])),
-            selection_mae_z=winner["metrics"]["single_section_mouse_macro_mae_z"],
+            selection_mae_z=winner["metrics"][
+                "single_section_mouse_macro_mae_z"
+            ],
         )
         _stored(model_dir / "injury.json", final)
         baseline = fit_model(
-            x["train", "texture"], y["train"], ids["train"], "mean", 0, "texture"
+            x["train", "texture"],
+            y["train"],
+            ids["train"],
+            "mean",
+            0,
+            "texture",
         )
         baseline["intercept"] = final["intercept"]
         _stored(model_dir / "grade_baseline.json", baseline)
@@ -259,7 +313,9 @@ def execute(stage, manifest, cache, model_dir, out):
             out / "grade_selection.json",
             {
                 "candidates": evaluated,
-                "selected": {k: winner[k] for k in ("kind", "source", "penalty")},
+                "selected": {
+                    k: winner[k] for k in ("kind", "source", "penalty")
+                },
                 "endpoint": "Figure 9b mouse epithelial change z; digitized",
             },
         )

@@ -1,4 +1,4 @@
-"""Characterize mouse-cluster uncertainty and source-figure precision for frozen predictions."""
+"""Assess mouse-cluster uncertainty and Shan reference-score precision."""
 
 import argparse
 import csv
@@ -14,13 +14,17 @@ from colon_he.statistics import BANDS
 
 
 def records(path):
+    """Read the frozen grade predictions or source reference table."""
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 
 def run(data, reports):
+    """Measure uncertainty from mouse sampling and digitized Shan grades."""
     rows = records(reports / "grade_test_sections.csv")
-    reference = {r["mouse_id"]: r for r in records(data / "figure9_labels_test.csv")}
+    reference = {
+        r["mouse_id"]: r for r in records(data / "figure9_labels_test.csv")
+    }
     values = []
     truth_counts = np.zeros(3, int)
     tbl = np.zeros((3, 3), float)
@@ -66,7 +70,9 @@ def run(data, reports):
         "mouse_weighted_single_section_confusion": tbl.tolist(),
         "descriptive_always_lower_accuracy": float(truth_counts[0] / len(m)),
         "single_section_mae_cluster_bootstrap_95pct": q[:, 0].tolist(),
-        "single_section_band_accuracy_cluster_bootstrap_95pct": q[:, 1].tolist(),
+        "single_section_band_accuracy_cluster_bootstrap_95pct": q[
+            :, 1
+        ].tolist(),
         "single_section_mae_range_from_digitization_intervals": m[:, 2:]
         .mean(axis=0)
         .tolist(),
@@ -75,9 +81,14 @@ def run(data, reports):
             != band(float(r["z_digitization_high"]))
             for r in reference.values()
         ),
-        "note": "Five clusters and no middle reference grade. Intervals describe this small empirical sample.",
+        "note": (
+            "Five clusters and no middle reference grade. Intervals "
+            "describe this small empirical sample."
+        ),
     }
-    with (reports / "grade_test_uncertainty.json").open("x", encoding="utf-8") as f:
+    with (reports / "grade_test_uncertainty.json").open(
+        "x", encoding="utf-8"
+    ) as f:
         json.dump(obj, f, indent=2)
     print(json.dumps(obj, indent=2))
 
@@ -86,7 +97,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("data", type=Path)
     p.add_argument(
-        "--reports", type=Path, default=Path(__file__).resolve().parents[1] / "reports"
+        "--reports",
+        type=Path,
+        default=Path(__file__).resolve().parents[1] / "reports",
     )
     a = p.parse_args()
     run(a.data, a.reports)

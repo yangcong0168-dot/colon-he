@@ -1,4 +1,4 @@
-"""Count entirely missed manual crypt polygons in each partition of the original Shan study."""
+"""Count missed crypt polygons in each Shan study partition."""
 
 import argparse
 from collections import defaultdict
@@ -21,7 +21,7 @@ from train_mucosa import samples
 
 
 def polygon_measurements(annotations, manual, pred):
-    """Intersect each original polygon with its eligible manual pixels and a predicted mask."""
+    """Measure each manual polygon's overlap with the predicted mask."""
     result = []
     h, w = manual.shape
     for key, record in annotations.items():
@@ -32,7 +32,9 @@ def polygon_measurements(annotations, manual, pred):
         if right > left and bottom > top:
             region = np.s_[top:bottom, left:right]
             local = np.zeros((bottom - top, right - left), dtype=np.uint8)
-            cv2.fillPoly(local, [points - np.array([left, top], dtype=np.int32)], 1)
+            cv2.fillPoly(
+                local, [points - np.array([left, top], dtype=np.int32)], 1
+            )
             included = local.astype(bool) & manual[region]
             count = int(included.sum())
             overlap = int((included & pred[region]).sum())
@@ -49,13 +51,16 @@ def polygon_measurements(annotations, manual, pred):
 
 
 def summarize(rows, group_fields):
+    """Group manual polygons and count those missed entirely by the model."""
     grouped = defaultdict(list)
     for row in rows:
         grouped[tuple(row[key] for key in group_fields)].append(row)
     results = []
     for group, material in sorted(grouped.items()):
         values = [
-            r["covered_fraction"] for r in material if r["covered_fraction"] is not None
+            r["covered_fraction"]
+            for r in material
+            if r["covered_fraction"] is not None
         ]
         results.append(
             {
@@ -71,6 +76,7 @@ def summarize(rows, group_fields):
 
 
 def write(path, rows):
+    """Create a new CSV containing the polygon audit rows."""
     with path.open("x", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=rows[0])
         writer.writeheader()
@@ -78,15 +84,22 @@ def write(path, rows):
 
 
 def run(data, out):
+    """Measure crypt polygon overlap and summarize each partition."""
     if not (ROOT / "weights/analysis_freeze.json").is_file():
         raise ValueError("Frozen model files are required.")
     cv2.setNumThreads(1)
     settings = json.loads(
         (ROOT / "weights/gland_settings.json").read_text(encoding="utf-8")
     )
-    if settings["threshold"] != 127 or settings.get("deployed_backend") != "shan":
+    if (
+        settings["threshold"] != 127
+        or settings.get("deployed_backend") != "shan"
+    ):
         raise ValueError(
-            "This audit is defined for the frozen >127 published crypt network."
+            (
+                "This audit is defined for the frozen >127 published "
+                "crypt network."
+            )
         )
     mucosa_net = load_mucosa_model()
     gland_net = load_gland_model()
@@ -103,7 +116,12 @@ def run(data, out):
             )
             for row in polygon_measurements(annotations, manual, pred):
                 rows.append(
-                    dict(partition=part, mouse_id=mouse, sample_id=folder.name, **row)
+                    dict(
+                        partition=part,
+                        mouse_id=mouse,
+                        sample_id=folder.name,
+                        **row,
+                    )
                 )
     out.mkdir(parents=True, exist_ok=False)
     write(out / "polygons.csv", rows)
@@ -118,6 +136,8 @@ def run(data, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data", type=Path)
-    parser.add_argument("--out", type=Path, default=ROOT / "reports/crypt_polygons")
+    parser.add_argument(
+        "--out", type=Path, default=ROOT / "reports/crypt_polygons"
+    )
     args = parser.parse_args()
     run(args.data, args.out)

@@ -1,4 +1,6 @@
-"""Run a calibrated specimen through both paths of the actual upload interface."""
+"""Run a calibrated specimen through both paths of the actual upload
+interface.
+"""
 
 import argparse
 import hashlib
@@ -17,6 +19,9 @@ from colon_he.web import RESULT_FILES, create_app
 
 
 def download(client, route):
+    """Fetch one Flask test-client artifact and require a successful
+    response.
+    """
     with client.get(route) as response:
         if response.status_code != 200:
             raise ValueError(f"Download failed for {route}.")
@@ -24,6 +29,7 @@ def download(client, route):
 
 
 def main(image, known, out):
+    """Verify both analysis routes on the same calibrated upload and masks."""
     reference = json.loads(known.read_text(encoding="utf-8"))["measurement"]
     with image.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
@@ -33,25 +39,35 @@ def main(image, known, out):
     ):
         with image.open("rb") as source:
             run = client.post(
-                "/analyze", data={"image": (source, image.name), "experimental": "on"}
+                "/analyze",
+                data={"image": (source, image.name), "experimental": "on"},
             )
         if run.status_code != 303:
             raise ValueError("Calibrated real specimen upload failed.")
         page = client.get(run.location)
-        if page.status_code != 200 or "Experimental crypt segmentation" not in page.get_data(
-            as_text=True
+        if (
+            page.status_code != 200
+            or "Experimental crypt segmentation"
+            not in page.get_data(as_text=True)
         ):
-            raise ValueError("The completed web case is missing its research results.")
+            raise ValueError(
+                "The completed web case is missing its research results."
+            )
         with zipfile.ZipFile(
             io.BytesIO(download(client, run.location + "/results.zip"))
         ) as archive:
             if set(archive.namelist()) != set(RESULT_FILES):
                 raise ValueError(
-                    "Primary results ZIP was changed by adding the research branch."
+                    (
+                        "Primary results ZIP was changed by adding the "
+                        "research branch."
+                    )
                 )
             primary = json.loads(archive.read("summary.json"))
         endpoint = run.location + "/experimental/"
-        experimental = json.loads(download(client, endpoint + "experimental_result.json"))
+        experimental = json.loads(
+            download(client, endpoint + "experimental_result.json")
+        )
         if (
             digest != primary["input_sha256"]
             or digest != experimental["source"]["sha256"]
@@ -63,7 +79,11 @@ def main(image, known, out):
         ):
             raise ValueError("Original upload filename was not retained.")
         delivered = experimental["measurement"]
-        for k in ("crypt_pixels", "mucosa_pixels", "research_fraction_after_qc"):
+        for k in (
+            "crypt_pixels",
+            "mucosa_pixels",
+            "research_fraction_after_qc",
+        ):
             if delivered[k] != reference[k]:
                 raise ValueError(
                     "Frozen reference and web research estimates differ: " + k
@@ -76,7 +96,9 @@ def main(image, known, out):
             np.count_nonzero(mask == 255) != delivered["crypt_pixels"]
             or np.count_nonzero(mask > 0) != delivered["mucosa_pixels"]
         ):
-            raise ValueError("Downloaded mask and reported pixel counts differ.")
+            raise ValueError(
+                "Downloaded mask and reported pixel counts differ."
+            )
         with Image.open(
             io.BytesIO(download(client, endpoint + "overlay.png"))
         ) as overlay:
@@ -88,7 +110,9 @@ def main(image, known, out):
             "default_model_signature": primary["model_signature"],
             "primary_crypt_area_pct": primary["crypt_area_pct"],
             "primary_grade": primary["impc_epithelial_injury"]["grade"],
-            "primary_epithelial_score": primary["impc_epithelial_injury"]["score"],
+            "primary_epithelial_score": primary["impc_epithelial_injury"][
+                "score"
+            ],
             "research_crypt_pixels": delivered["crypt_pixels"],
             "research_mucosa_pixels": delivered["mucosa_pixels"],
             "research_pct": 100 * delivered["research_fraction_after_qc"],

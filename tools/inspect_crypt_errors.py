@@ -1,4 +1,6 @@
-"""Show tissue, expert crypt outlines and missed/extra regions on a real annotated ring."""
+"""Show tissue, expert crypt outlines and missed/extra regions on a real
+annotated ring.
+"""
 
 import argparse
 import json
@@ -15,11 +17,13 @@ from PIL import Image
 
 
 def read(path, mode):
+    """Decode the source image into the requested Pillow color mode."""
     with Image.open(path) as image:
         return np.asarray(image.convert(mode))
 
 
 def outline(image, binary, color):
+    """Draw the external mask contours on a copy of the tissue image."""
     out = image.copy()
     contours, _ = cv2.findContours(
         binary.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
@@ -29,14 +33,20 @@ def outline(image, binary, color):
 
 
 def draw(manual, prediction, destination):
+    """Compare reference outlines with missed and extra crypt predictions."""
     rgb = read(manual / "crop.png", "RGB")
     mu = read(manual / "mucosa_mask.png", "L") > 127
     ref = (read(manual / "gland_mask.png", "L") > 127) & mu
     pred = read(prediction / "crypt_mask.png", "L") > 127
-    meta = json.loads((prediction / "summary.json").read_text(encoding="utf-8"))
+    meta = json.loads(
+        (prediction / "summary.json").read_text(encoding="utf-8")
+    )
     if not (mu.shape == ref.shape == pred.shape == rgb.shape[:2]):
         raise ValueError(
-            "Manual, source and predicted masks must be aligned pixel for pixel."
+            (
+                "Manual, source and predicted masks must be aligned pixel for "
+                "pixel."
+            )
         )
     edge = round(256 / meta["mask_mpp_x"])
     step = edge // 2
@@ -75,7 +85,9 @@ def draw(manual, prediction, destination):
         image, a, b = rgb[sl], ref[sl], pred[sl]
         overlay = image.copy()
         for mask, color in zip((a & b, a & ~b, ~a & b), colors):
-            overlay[mask] = np.rint(0.48 * image[mask] + 0.52 * color).astype(np.uint8)
+            overlay[mask] = np.rint(0.48 * image[mask] + 0.52 * color).astype(
+                np.uint8
+            )
         panels = (image, outline(image, a, (21, 94, 125)), overlay)
         for j, (axis, panel) in enumerate(zip(axes[i], panels)):
             axis.imshow(panel)
@@ -88,7 +100,9 @@ def draw(manual, prediction, destination):
             for spine in axis.spines.values():
                 spine.set_visible(False)
         width = 50 / meta["mask_mpp_x"]
-        axes[i, 0].plot([20, 20 + width], [edge - 23, edge - 23], c="black", lw=3)
+        axes[i, 0].plot(
+            [20, 20 + width], [edge - 23, edge - 23], c="black", lw=3
+        )
         axes[i, 0].text(
             20,
             edge - 33,
@@ -109,7 +123,9 @@ def draw(manual, prediction, destination):
             )
         )
     fig.suptitle(
-        f"Crypt segmentation detail  ·  {manual.name}", fontsize=15, weight="bold"
+        f"Crypt segmentation detail  ·  {manual.name}",
+        fontsize=15,
+        weight="bold",
     )
     labels = ("Overlap", "Missed expert pixels", "Extra predicted pixels")
     fig.legend(
@@ -126,11 +142,19 @@ def draw(manual, prediction, destination):
     (destination / "detail_selection.json").write_text(
         json.dumps(
             {
-                "selection": "Largest missed-area 256 µm tile and median pixel-disagreement tile among nonoverlapping alternatives when available. Eligibility: at least 45% manual mucosa and 12% expert crypt. Candidate grid has half-tile stride.",
+                ("selection"): (
+                    "Largest missed-area 256 µm tile and median "
+                    "pixel-disagreement tile among nonoverlapping "
+                    "alternatives when available. Eligibility: at least 45% "
+                    "manual mucosa and 12% expert crypt. Candidate grid has "
+                    "half-tile stride."
+                ),
                 "image": manual.name,
                 "eligible_tiles": len(tiles),
                 "tiles": data,
-                "source": "Shan et al., doi:10.1371/journal.pone.0252429; OSF s93hw",
+                ("source"): (
+                    "Shan et al., doi:10.1371/journal.pone.0252429; OSF s93hw"
+                ),
             },
             indent=2,
         ),

@@ -1,10 +1,18 @@
-"""Record and verify immutable hashes for the Shan study before accessing its test labels."""
+"""
+Record and verify immutable hashes for the Shan study before accessing
+its test labels.
+"""
 
 import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+
+if __package__:
+    from .study_sources import matches_study_file
+else:
+    from study_sources import matches_study_file
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = (
@@ -36,17 +44,31 @@ METHODS = (
 
 
 def sha(path):
+    """
+    Hash source text with normalized newlines and other files as raw
+    bytes.
+    """
     if path.suffix in {".md", ".py"}:
-        return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        return hashlib.sha256(
+            path.read_bytes().replace(b"\r\n", b"\n")
+        ).hexdigest()
     with path.open("rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def run(verify, inventory):
+def run(verify, inventory, exact=False):
+    """Record a new study freeze or verify an existing freeze against disk."""
     dest = ROOT / "weights/analysis_freeze.json"
     if verify:
         saved = json.loads(dest.read_text(encoding="utf-8"))
-        changed = [k for k, v in saved["files"].items() if sha(ROOT / k) != v]
+        changed = []
+        for name, original in saved["files"].items():
+            path = ROOT / name
+            current = sha(path)
+            if current != original and (
+                exact or not matches_study_file(path, original, current)
+            ):
+                changed.append(name)
         if changed:
             raise ValueError(f"Files differ from the final release: {changed}")
         if inventory and sha(inventory) != saved["cohort_manifest_sha256"]:
@@ -63,8 +85,13 @@ def run(verify, inventory):
         "utc": datetime.now(timezone.utc).isoformat(),
         "cohort_manifest_sha256": sha(inventory),
         "files": hashes,
-        "hash_convention": "SHA-256; Python and Markdown line endings canonicalized to LF, all other files as stored.",
-        "endpoint": "Shan cross-section segmentation and relative epithelial injury",
+        "hash_convention": (
+            "SHA-256; Python and Markdown line endings canonicalized to "
+            "LF, all other files as stored."
+        ),
+        "endpoint": (
+            "Shan cross-section segmentation and relative epithelial injury"
+        ),
         "heldout_segmentation": ["079", "083"],
         "heldout_injury": ["010", "017", "075", "079", "083"],
     }
@@ -75,6 +102,11 @@ def run(verify, inventory):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--verify", action="store_true")
+    p.add_argument(
+        "--exact",
+        action="store_true",
+        help="Require the original study source bytes when verifying.",
+    )
     p.add_argument("--inventory", type=Path)
     a = p.parse_args()
-    run(a.verify, a.inventory)
+    run(a.verify, a.inventory, a.exact)

@@ -1,4 +1,6 @@
-"""Matched research-only manual vs teacher-assisted training, using development animals."""
+"""Matched research-only manual vs teacher-assisted training, using
+development animals.
+"""
 
 import argparse
 import hashlib
@@ -15,15 +17,16 @@ import cv2
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "3")
-os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
-os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from colon_he import crypt_challenger as crypt
 from colon_he.glands import WEIGHT_SHA256, load_gland_model
 from crypt_validation import cached_scores
 from fetch_impc_histology import read_csv, write_csv
+
+ROOT = Path(__file__).resolve().parents[1]
+os.environ.setdefault("TF_NUM_INTRAOP_THREADS", "3")
+os.environ.setdefault("TF_NUM_INTEROP_THREADS", "1")
+os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "2")
 
 SEED, PATCH = 20261208, 128
 CHECKPOINTS = (160, 320, 480)
@@ -31,23 +34,30 @@ GROUPS = ("manual_only", "teacher_assisted")
 
 
 def digest(path):
+    """Hash an input file in blocks for the self-training protocol."""
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def write_new(path, data):
+    """Create a JSON record and refuse to overwrite an existing result."""
     with path.open("x", encoding="utf-8") as f:
         json.dump(data, f, indent=2, allow_nan=False)
 
 
 def lock(a):
+    """Fix the manual and unlabeled panels before fitting either model."""
     manual = read_csv(a.data / "manifest.csv")
     cohort = read_csv(a.data / "cohort_manifest.csv")
     known_mice = {r["mouse_id"] for r in manual}
     selected = []
-    for role, split in (("manual_train", "train"), ("manual_validation", "val")):
+    for role, split in (
+        ("manual_train", "train"),
+        ("manual_validation", "val"),
+    ):
         for r in sorted(
-            (r for r in manual if r["split"] == split), key=lambda r: r["sample_id"]
+            (r for r in manual if r["split"] == split),
+            key=lambda r: r["sample_id"],
         ):
             selected.append(
                 {
@@ -90,7 +100,9 @@ def lock(a):
         "016",
     }:
         raise ValueError("Manual training split changed.")
-    if {r["mouse_id"].rsplit("-", 1)[1] for r in roles["manual_validation"]} != {
+    if {
+        r["mouse_id"].rsplit("-", 1)[1] for r in roles["manual_validation"]
+    } != {
         "013",
         "077",
     }:
@@ -106,29 +118,92 @@ def lock(a):
         "external_supervised_val_report_sha256": digest(
             ROOT / "reports/crypt_challenger_validation_sections.csv"
         ),
-        "design": "Train two new randomly initialized models with exactly the same weights initially, manual batches and Adam update count. Never initialize from a fitted student or change the released defaults.",
-        "architecture": "Frozen independent 8-input, five-level U-Net architecture at 1 micrometre/pixel. Source native H&E and true masks are 0.5 micrometre/pixel.",
-        "manual": "7 sections from three original train mice. Ignore every pixel outside expert mucosa, true gland mask threshold strictly >127. Per-step sample 3 manual patches balanced over mice and over crypt interior/border/nongland tissue.",
-        "unlabeled": "First eight lexically sorted extra train mouse IDs outside all manual mice; first available unique original section per mouse. No original validation/test image enters training or weak labels.",
-        "teacher_targets": "Published Shan teacher only; native uint8 probability cached by image and teacher hash. Nearest-neighbor resize to 1 um grid. Positive >=240 in candidate tissue, negative <=15 in candidate tissue AND within 30um of a positive. Ignore all other pixels. Candidate tissue = average optical density >0.07 dilated with radius 8um.",
-        "training": "Seed 20261208, 128x128 patches. Uniform rotation over quadrants plus +/-12 degrees, optional reflection, zoom 0.90-1.10, crypt_features optical-density/stain jitter. Adam cosine decay 0.0015 to 0.00015 over 480 steps. Same manual boundary-weighted BCE plus soft Dice in both arms. Teacher-assisted arm adds 0.30 times masked BCE plus soft Dice on one extra weak patch per update, BN frozen on that patch. Never use teacher confidence from manual or validation cases as training targets.",
-        "stopping": "Prefer 480 fixed paired updates. Save both at 160,320,480. If 06:47 UTC is reached choose the largest joint checkpoint already completed, independent of validation. Validation occurs only after both weights have been sealed. No threshold/hyperparameter search.",
-        "metrics": "Native uint8 score strictly >127 inside expert mucosa for the four manual development validation sections only. Report native TP/FP/FN, precision, recall, Dice, and signed/absolute gland area error (mm2) plus signed crypt area fraction error (percentage points). Within each mouse average its sections; weight mice equally. Include the earlier 1800-step supervised-only development result for context. No test data, deployment change or statistical efficacy claim.",
+        ("design"): (
+            "Train two new randomly initialized models with exactly the same "
+            "weights initially, manual batches and Adam update count. Never "
+            "initialize from a fitted student or change the released defaults."
+        ),
+        ("architecture"): (
+            "Frozen independent 8-input, five-level U-Net architecture at 1 "
+            "micrometre/pixel. Source native H&E and true masks are 0.5 "
+            "micrometre/pixel."
+        ),
+        ("manual"): (
+            "7 sections from three original train mice. Ignore every pixel "
+            "outside expert mucosa, true gland mask threshold strictly >127. "
+            "Per-step sample 3 manual patches balanced over mice and over "
+            "crypt interior/border/nongland tissue."
+        ),
+        ("unlabeled"): (
+            "First eight lexically sorted extra train mouse IDs outside all "
+            "manual mice; first available unique original section per mouse. "
+            "No original validation/test image enters training or weak labels."
+        ),
+        ("teacher_targets"): (
+            "Published Shan teacher only; native uint8 probability cached by "
+            "image and teacher hash. Nearest-neighbor resize to 1 um grid. "
+            "Positive >=240 in candidate tissue, negative <=15 in candidate "
+            "tissue AND within 30um of a positive. Ignore all other pixels. "
+            "Candidate tissue = average optical density >0.07 dilated with "
+            "radius 8um."
+        ),
+        ("training"): (
+            "Seed 20261208, 128x128 patches. Uniform rotation over quadrants "
+            "plus +/-12 degrees, optional reflection, zoom 0.90-1.10, "
+            "crypt_features optical-density/stain jitter. Adam cosine decay "
+            "0.0015 to 0.00015 over 480 steps. Same manual boundary-weighted "
+            "BCE plus soft Dice in both arms. Teacher-assisted arm adds 0.30 "
+            "times masked BCE plus soft Dice on one extra weak patch per "
+            "update, BN frozen on that patch. Never use teacher confidence "
+            "from manual or validation cases as training targets."
+        ),
+        ("stopping"): (
+            "Prefer 480 fixed paired updates. Save both at 160,320,480. If "
+            "06:47 UTC is reached choose the largest joint checkpoint already "
+            "completed, independent of validation. Validation occurs only "
+            "after both weights have been sealed. No threshold/hyperparameter "
+            "search."
+        ),
+        ("metrics"): (
+            "Native uint8 score strictly >127 inside expert mucosa for the "
+            "four manual development validation sections only. Report native "
+            "TP/FP/FN, precision, recall, Dice, and signed/absolute gland "
+            "area error (mm2) plus signed crypt area fraction error "
+            "(percentage points). Within each mouse average its sections; "
+            "weight mice equally. Include the earlier 1800-step "
+            "supervised-only development result for context. No test data, "
+            "deployment change or statistical efficacy claim."
+        ),
     }
     write_new(a.out / "protocol.json", protocol)
     write_new(
         a.out / "secondary_polygon_audit_protocol.json",
         {
             "utc": datetime.now(UTC).isoformat(),
-            "reference": "All original manual gland polygons intersected with the native gland mask and manual mucosa. Keep all nonempty intersections and count empty polygons separately.",
-            "definition": "Record each reference polygon's native area and area overlapping predicted gland pixels. Report fractions with zero overlap and with at least half the polygon covered. A predicted region can overlap multiple gland polygons.",
-            "scope": "The two matched models only. The historical baseline lacks a per-pixel pre-refit validation prediction archive.",
+            ("reference"): (
+                "All original manual gland polygons intersected with the "
+                "native gland mask and manual mucosa. Keep all nonempty "
+                "intersections and count empty polygons separately."
+            ),
+            ("definition"): (
+                "Record each reference polygon's native area and area "
+                "overlapping predicted gland pixels. Report fractions with "
+                "zero overlap and with at least half the polygon covered. A "
+                "predicted region can overlap multiple gland polygons."
+            ),
+            ("scope"): (
+                "The two matched models only. The historical baseline lacks a "
+                "per-pixel pre-refit validation prediction archive."
+            ),
         },
     )
-    print({k: [r["sample_id"] for r in v] for k, v in roles.items()}, flush=True)
+    print(
+        {k: [r["sample_id"] for r in v] for k, v in roles.items()}, flush=True
+    )
 
 
 def load_locked(a):
+    """Verify sample and teacher digests and return the locked panel."""
     p = json.loads((a.out / "protocol.json").read_text(encoding="utf-8"))
     if digest(a.out / "selection.csv") != p["source_panel_sha256"]:
         raise ValueError("Study panel changed.")
@@ -138,6 +213,7 @@ def load_locked(a):
 
 
 def materials(a, panel):
+    """Prepare manual targets and confidence-filtered teacher labels."""
     rng = np.random.default_rng(SEED + 11)
     manual = defaultdict(list)
     weak = defaultdict(list)
@@ -145,6 +221,9 @@ def materials(a, panel):
     teacher = None
 
     def get_teacher():
+        """Load the pretrained gland network on the first request for
+        labels.
+        """
         nonlocal teacher
         if teacher is None:
             teacher = load_gland_model(a.weights / "gland_unet.hdf5")
@@ -163,9 +242,14 @@ def materials(a, panel):
         if r["role"] == "manual_train":
 
             def mask(name, directory=path.parent, size=(w, h)):
+                """Resize a saved binary reference to the requested training
+                grid.
+                """
                 with Image.open(directory / name) as im:
                     ar = np.asarray(im.convert("L"))
-                return cv2.resize(ar, size, interpolation=cv2.INTER_NEAREST) > 127
+                return (
+                    cv2.resize(ar, size, interpolation=cv2.INTER_NEAREST) > 127
+                )
 
             known = mask("mucosa_mask.png")
             target = mask("gland_mask.png") & known
@@ -183,7 +267,9 @@ def materials(a, panel):
         else:
             confidence = cached_scores(path.parent, a.cache, get_teacher)
             teacher_key = hashlib.sha256(confidence.tobytes()).hexdigest()
-            score = cv2.resize(confidence, (w, h), interpolation=cv2.INTER_NEAREST)
+            score = cv2.resize(
+                confidence, (w, h), interpolation=cv2.INTER_NEAREST
+            )
             density = np.zeros((h, w), np.float32)
             for channel in range(3):
                 value = (small[:, :, channel].astype(np.float32) + 1) / (
@@ -210,10 +296,18 @@ def materials(a, panel):
             centers.append(ids)
         if any(not len(v) for v in centers):
             raise ValueError(
-                f"Locked source section lacks one required sampling stratum: {r['sample_id']}"
+                (
+                    "Locked source section lacks one required sampling "
+                    f"stratum: {r['sample_id']}"
+                )
             )
         group[r["mouse_id"]].append(
-            (small, np.stack([target, known], axis=-1).astype(np.uint8), white, centers)
+            (
+                small,
+                np.stack([target, known], axis=-1).astype(np.uint8),
+                white,
+                centers,
+            )
         )
         details.append(
             {
@@ -230,6 +324,7 @@ def materials(a, panel):
 
 
 def draw(groups, rng, n, weak=False):
+    """Sample mouse-balanced augmented crops and corresponding loss weights."""
     mice = sorted(groups)
     inputs = []
     truth = []
@@ -253,7 +348,9 @@ def draw(groups, rng, n, weak=False):
         patch = cv2.resize(rgb[z], dim, interpolation=cv2.INTER_LINEAR)
         label = cv2.resize(ref[z], dim, interpolation=cv2.INTER_NEAREST)
         angle = int(rng.integers(4)) * 90 + rng.uniform(-12, 12)
-        affine = cv2.getRotationMatrix2D(((PATCH - 1) / 2, (PATCH - 1) / 2), angle, 1)
+        affine = cv2.getRotationMatrix2D(
+            ((PATCH - 1) / 2, (PATCH - 1) / 2), angle, 1
+        )
         patch = cv2.warpAffine(
             patch,
             affine,
@@ -288,6 +385,7 @@ def draw(groups, rng, n, weak=False):
 
 
 def train(a):
+    """Fit matched manual-only and teacher-assisted crypt networks."""
     import tensorflow as tf
     from colon_he.mucosa_context import save_network
 
@@ -311,11 +409,15 @@ def train(a):
         raise ValueError("Student initialization differs.")
 
     def make_step(model, semi):
+        """Build a gradient update for one model and supervision scheme."""
         opt = tf.keras.optimizers.Adam(
             tf.keras.optimizers.schedules.CosineDecay(0.0015, 480, alpha=0.1)
         )
 
         def loss(p, y, k, w):
+            """Combine weighted pixel cross-entropy with masked soft Dice
+            loss.
+            """
             p = tf.clip_by_value(p[:, :, :, 0], 1e-6, 1 - 1e-6)
             w = k * w
             ce = -tf.reduce_sum(
@@ -328,6 +430,9 @@ def train(a):
 
         @tf.function(reduce_retracing=True)
         def step(m, u):
+            """Update the model once using manual and optional teacher
+            targets.
+            """
             with tf.GradientTape() as tape:
                 total = loss(model(m[0], training=True), *m[1:])
                 if semi:
@@ -376,7 +481,9 @@ def train(a):
         if time.time() >= finish:
             break
     if not accepted:
-        raise RuntimeError("No full joint checkpoint by the preregistered deadline.")
+        raise RuntimeError(
+            "No full joint checkpoint by the preregistered deadline."
+        )
     hashes = {}
     for name in GROUPS:
         file = dest / f"{name}.npz"
@@ -410,8 +517,12 @@ def train(a):
 
 
 def reference_polygon_coverage(folder, target, predicted):
-    """Measure coverage within native manual polygons, conserving image memory."""
-    outlines = json.loads((folder / "gland_anno.json").read_text(encoding="utf-8"))
+    """Measure coverage within native manual polygons, conserving image
+    memory.
+    """
+    outlines = json.loads(
+        (folder / "gland_anno.json").read_text(encoding="utf-8")
+    )
     from audit_crypt_polygons import polygon_measurements
 
     result = []
@@ -425,13 +536,16 @@ def reference_polygon_coverage(folder, target, predicted):
                 "covered_pixels": covered,
                 "coverage": record["covered_fraction"],
                 "zero_overlap": int(covered == 0) if eligible else None,
-                "at_least_half": int(2 * covered >= eligible) if eligible else None,
+                "at_least_half": int(2 * covered >= eligible)
+                if eligible
+                else None,
             }
         )
     return result
 
 
 def measure_both(net, folder, mouse):
+    """Measure pixel overlap and coverage of individual reference crypts."""
     from train_crypt_challenger import raw_section
 
     rgb, glands, mucosa = raw_section(folder)
@@ -459,14 +573,17 @@ def measure_both(net, folder, mouse):
 
 
 def mean_defined(rows, key):
+    """Average the numeric measurements, skipping unavailable values."""
     values = [float(r[key]) for r in rows if r[key] not in (None, "")]
     return float(np.mean(values)) if values else None
 
 
 def validate(a):
-
+    """Compare both frozen models on held-out development annotations."""
     panel = load_locked(a)
-    done = json.loads((a.out / "training_finished.json").read_text(encoding="utf-8"))
+    done = json.loads(
+        (a.out / "training_finished.json").read_text(encoding="utf-8")
+    )
     if (a.out / "summary.json").exists():
         raise FileExistsError("Validation already completed.")
     rows, polygon_rows = [], []
@@ -486,7 +603,12 @@ def validate(a):
             )
             rows.append({"model": name, **v})
             polygon_rows.extend(
-                dict(model=name, mouse_id=r["mouse_id"], sample_id=r["sample_id"], **p)
+                dict(
+                    model=name,
+                    mouse_id=r["mouse_id"],
+                    sample_id=r["sample_id"],
+                    **p,
+                )
                 for p in polygons
             )
             print(name, r["sample_id"], "evaluated", flush=True)
@@ -495,7 +617,9 @@ def validate(a):
     for name in GROUPS:
         for mouse in sorted({r["mouse_id"] for r in cut}):
             matched = [
-                p for p in polygon_rows if p["model"] == name and p["mouse_id"] == mouse
+                p
+                for p in polygon_rows
+                if p["model"] == name and p["mouse_id"] == mouse
             ]
             eligible = [p for p in matched if p["eligible_pixels"]]
             missing = sum(p["zero_overlap"] for p in eligible)
@@ -509,8 +633,12 @@ def validate(a):
                     "empty": len(matched) - len(eligible),
                     "zero_overlap": missing,
                     "at_least_half": covered,
-                    "pct_zero": 100 * missing / len(eligible) if eligible else None,
-                    "pct_half": 100 * covered / len(eligible) if eligible else None,
+                    "pct_zero": 100 * missing / len(eligible)
+                    if eligible
+                    else None,
+                    "pct_half": 100 * covered / len(eligible)
+                    if eligible
+                    else None,
                 }
             )
     write_csv(a.out / "polygon_mice.csv", per_mouse)
@@ -518,13 +646,17 @@ def validate(a):
         a.out / "polygon_summary.json",
         {
             name: {
-                key: mean_defined([r for r in per_mouse if r["model"] == name], key)
+                key: mean_defined(
+                    [r for r in per_mouse if r["model"] == name], key
+                )
                 for key in ("pct_zero", "pct_half")
             }
             for name in GROUPS
         },
     )
-    protocol = json.loads((a.out / "protocol.json").read_text(encoding="utf-8"))
+    protocol = json.loads(
+        (a.out / "protocol.json").read_text(encoding="utf-8")
+    )
     hist = ROOT / "reports/crypt_challenger_validation_sections.csv"
     if digest(hist) != protocol["external_supervised_val_report_sha256"]:
         raise ValueError("Historical results changed.")
@@ -542,7 +674,10 @@ def validate(a):
     )
     for r in rows:
         r["area_error_mm2"] = (
-            (int(r["predicted_gland_pixels"]) - int(r["reference_gland_pixels"]))
+            (
+                int(r["predicted_gland_pixels"])
+                - int(r["reference_gland_pixels"])
+            )
             * 0.5**2
             / 1e6
         )
@@ -551,8 +686,14 @@ def validate(a):
     results = []
     summary = {}
     for name in (*GROUPS, "historical_supervised_1800"):
-        for mouse in sorted({r["mouse_id"] for r in rows if r["model"] == name}):
-            sr = [r for r in rows if r["model"] == name and r["mouse_id"] == mouse]
+        for mouse in sorted(
+            {r["mouse_id"] for r in rows if r["model"] == name}
+        ):
+            sr = [
+                r
+                for r in rows
+                if r["model"] == name and r["mouse_id"] == mouse
+            ]
             results.append(
                 {
                     "model": name,
@@ -585,10 +726,15 @@ def validate(a):
 
 
 def main():
+    """Dispatch the lock, train, or validate phase of the paired study."""
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("phase", choices=("lock", "train", "validate"))
-    cli.add_argument("--data", type=Path, default=ROOT.parent / "colon_data/shan")
-    cli.add_argument("--out", type=Path, default=ROOT / "reports/self_training")
+    cli.add_argument(
+        "--data", type=Path, default=ROOT.parent / "colon_data/shan"
+    )
+    cli.add_argument(
+        "--out", type=Path, default=ROOT / "reports/self_training"
+    )
     cli.add_argument("--weights", type=Path, default=ROOT / "weights")
     cli.add_argument("--cache", type=Path, default=ROOT / ".cache")
     cli.add_argument("--deadline-utc", default="")
