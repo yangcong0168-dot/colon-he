@@ -1,0 +1,27 @@
+{
+  "seed": 22406,
+  "training": [
+    "005",
+    "016",
+    "079"
+  ],
+  "validation": [
+    "005_1 left buffered disease region",
+    "013",
+    "077"
+  ],
+  "steps": 490,
+  "threshold": 0.55,
+  "validation_patch_macro": [
+    0.8974775967473262,
+    0.9071031659312746,
+    0.8882341951287837
+  ],
+  "split": "005_1 1 \u00b5m input: x < 775 validation, x > 925 training; 150 \u00b5m gap",
+  "endpoint": "Equal weight to buffered disease region and 2 independent validation animals",
+  "version": "shan_crypt_residual_v1",
+  "weights": "crypt_residual.npz",
+  "procedure": "atrophy_focused",
+  "grid_mpp": 1.0,
+  "sha256": "742c4e617b5b6658baf0529a9a0513e8607957f3f15bb0c057aa28de9ce63a5f"
+}

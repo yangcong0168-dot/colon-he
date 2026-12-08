@@ -15,27 +15,19 @@ import cv2
 import numpy as np
 from PIL import Image
 
-from .glands import ROOT, WEIGHT_SHA256, gland_scores, load_gland_model
+from .crypt_residual import METHOD, segment_crypts
+from .glands import ROOT, WEIGHT_SHA256
 from .image_input import load_section
 from .mucosa import load_mucosa_model, predict_mucosa
+from .outlines import outline_overlay
 from .severity import image_injury
 from .transfer import load_encoder
 
 
 @lru_cache(maxsize=2)
-def _models(weights):
-    """Load and cache the configured crypt and mucosa models for a weight
-    set.
-    """
-    config = json.loads((weights / "gland_settings.json").read_text())
-    mucosa = load_mucosa_model(weights / "mucosa_model.json")
-    if config.get("deployed_backend", "shan") == "independent":
-        from .crypt_challenger import load_crypt_challenger_model
-
-        gland = load_crypt_challenger_model(weights / "crypt_challenger.json")
-    else:
-        gland = load_gland_model(weights / "gland_unet.hdf5")
-    return config, mucosa, gland
+def _mucosa_model(weights):
+    """Cache the calibrated mucosa detector shared by all result files."""
+    return load_mucosa_model(weights / "mucosa_model.json")
 
 
 @lru_cache(maxsize=1)
@@ -46,40 +38,25 @@ def _transfer(weights):
 
 def model_signature(weights):
     """Fingerprint the complete inference settings used in group statistics."""
-    digest = hashlib.sha256(WEIGHT_SHA256.encode())
-    for name in ("mucosa_model.json", "gland_settings.json", "injury.json"):
+    digest = hashlib.sha256(f"{METHOD}|native|{WEIGHT_SHA256}".encode())
+    for name in ("mucosa_model.json", "crypt_residual.json", "injury.json"):
         digest.update((weights / name).read_bytes())
-    if (
-        json.loads((weights / "gland_settings.json").read_text()).get(
-            "deployed_backend"
-        )
-        == "independent"
-    ):
-        digest.update((weights / "crypt_challenger.json").read_bytes())
     return digest.hexdigest()
 
 
 def preview(rgb, mucosa, crypt, path):
-    """Save the original image alongside a lightly shaded, physically
-    aligned overlay.
-    """
+    """Save the H&E image beside its registered crypt and mucosal outlines."""
     h, w = rgb.shape[:2]
     ratio = min(1, 800 / w, 820 / h)
     size = (max(1, round(w * ratio)), max(1, round(h * ratio)))
     raw = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
-    overlay = raw.copy()
     mm = cv2.resize(
         mucosa.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST
     )
     cc = cv2.resize(
         crypt.astype(np.uint8), size, interpolation=cv2.INTER_NEAREST
     )
-    fg = cc.astype(bool)
-    overlay[fg] = np.round(
-        0.58 * overlay[fg] + 0.42 * np.array([247, 177, 37])
-    ).astype(np.uint8)
-    contours, _ = cv2.findContours(mm, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-    cv2.drawContours(overlay, contours, -1, (0, 108, 125), 2, cv2.LINE_AA)
+    overlay = outline_overlay(raw, mm, cc)
     frame = np.full((size[1] + 40, 2 * size[0] + 12, 3), 255, np.uint8)
     frame[40:, : size[0]] = raw
     frame[40:, size[0] + 12 :] = overlay
@@ -95,7 +72,7 @@ def preview(rgb, mucosa, crypt, path):
     )
     cv2.putText(
         frame,
-        "Mucosa outline / crypts in gold",
+        "Crypt outlines (cyan) / mucosa boundary (gold)",
         (size[0] + 18, 26),
         cv2.FONT_HERSHEY_SIMPLEX,
         min(0.55, size[0] / 520),
@@ -159,20 +136,10 @@ def analyze(
     section = load_section(path, mpp, fallback_mpp=fallback_mpp)
     rgb = section.rgb
     mx, my = section.mpp_x, section.mpp_y
-    config, mucosa_model, glands = _models(weights)
-    mucosa = predict_mucosa(rgb, math.sqrt(mx * my), mucosa_model)
-    cutoff = int(config["threshold"])
-    backend = config.get("deployed_backend", "shan")
-    if np.any(mucosa):
-        if backend == "independent":
-            from .crypt_challenger import crypt_challenger_scores
-
-            scores = crypt_challenger_scores(rgb, glands, math.sqrt(mx * my))
-        else:
-            scores = gland_scores(rgb, glands)
-        crypt = (scores > cutoff) & mucosa
-    else:
-        crypt = np.zeros_like(mucosa, dtype=bool)
+    pitch = math.sqrt(mx * my)
+    mucosa = predict_mucosa(rgb, pitch, _mucosa_model(weights))
+    crypt = segment_crypts(rgb, pitch, mucosa, weights)
+    settings = json.loads((weights / "crypt_residual.json").read_bytes())
     mucosa_area = int(mucosa.sum()) * mx * my / 1e6
     crypt_area = int(crypt.sum()) * mx * my / 1e6
     warnings = []
@@ -228,6 +195,7 @@ def analyze(
     res = {
         "input_name": display_name or path.name,
         "input_sha256": source_hash,
+        "overlay_palette": "human-reference-v1",
         "model_signature": model_signature(weights),
         "source_size_px": section.source_size,
         "source_mpp_x": section.source_mpp_x,
@@ -244,8 +212,10 @@ def analyze(
         "crypt_area_pct": 100 * crypt_area / mucosa_area
         if mucosa_area
         else None,
-        "gland_backend": backend,
-        "gland_threshold_u8_strict_gt": cutoff,
+        "gland_backend": METHOD,
+        "crypt_method": METHOD,
+        "crypt_probability_threshold": settings["threshold"],
+        "crypt_residual_sha256": settings["sha256"],
         "injury": injury,
         "qc_flags": warnings,
     }
@@ -274,9 +244,9 @@ def analyze(
 
 
 def main():
-    """Run the frozen single-ring pipeline with the supplied image and
-    scale.
-    """
+    """Use the same quality-reviewed workflow as other public entry points."""
+    from .release import analyze as publish
+
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("image", type=Path)
     p.add_argument("--out", type=Path, required=True)
@@ -293,7 +263,7 @@ def main():
     p.add_argument("--weights", type=Path, default=ROOT / "weights")
     a = p.parse_args()
     try:
-        result = analyze(
+        result = publish(
             a.image,
             a.out,
             mpp=a.mpp,

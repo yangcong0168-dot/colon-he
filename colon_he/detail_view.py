@@ -6,11 +6,11 @@ import shutil
 import uuid
 from pathlib import Path
 
-import cv2
 import numpy as np
 from PIL import Image
 
 from .image_input import load_section
+from .outlines import outline_layer
 
 LAYER_FILES = {"source.jpg": "image/jpeg", "labels.png": "image/png"}
 MAX_SIDE = 2400
@@ -61,14 +61,7 @@ def write_detail_layers(
     del section
     crypt = _display_mask(destination / "crypt_mask.png", grid, size)
     mucosa = _display_mask(destination / "mucosa_mask.png", grid, size)
-    labels = (crypt > 0).astype(np.uint8)
-    contours, _ = cv2.findContours(
-        mucosa, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
-    )
-    cv2.drawContours(labels, contours, -1, 2, max(1, round(max(size) / 800)))
-    # Gold crypts and teal mucosal edges match the overview palette.
-    layer = Image.fromarray(labels).convert("P")
-    layer.putpalette([0, 0, 0, 247, 177, 37, 0, 108, 125] + [0] * 759)
+    layer = outline_layer(mucosa, crypt)
     stage = destination / (".detail-" + uuid.uuid4().hex)
     stage.mkdir()
     try:

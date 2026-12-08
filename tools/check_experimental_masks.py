@@ -2,16 +2,16 @@
 
 import argparse
 import json
-import subprocess
-import sys
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean
 
+import cv2
 import numpy as np
 from PIL import Image
 
 from camera_color_stress import dice, read_image, write_csv
+from experimental_crypt import estimate, write_outputs
 from illumination_sensitivity import dim_image
 from train_mucosa import samples
 
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main(data, out, cache):
     """Measure mask agreement on reserved native and color-cast sections."""
+    cv2.setNumThreads(1)
     if out.exists():
         raise ValueError("Choose a fresh report folder.")
     out.mkdir(parents=True)
@@ -40,18 +41,11 @@ def main(data, out, cache):
                 )
                 Image.fromarray(altered).save(image, compress_level=1)
             output = case / "results"
-            subprocess.run(
-                [
-                    sys.executable,
-                    str(ROOT / "tools/experimental_crypt.py"),
-                    str(image),
-                    "--out",
-                    str(output),
-                    "--mpp",
-                    "0.5",
-                ],
-                check=True,
-                cwd=ROOT,
+            # This archived agreement study evaluated the independent U-Net.
+            write_outputs(
+                output,
+                *estimate(image, 0.5, {}, model="independent"),
+                initial_directory=None,
             )
             packed = read_image(output / "experimental_mask.png", "L")
             if packed.shape != gold_mu.shape or not set(

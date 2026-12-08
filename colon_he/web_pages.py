@@ -7,6 +7,9 @@ from markupsafe import Markup
 # Integer percentages keep zoom steps exact in both the form and the layout.
 ZOOM_LEVELS = tuple(range(100, 301, 25))
 OPACITY_LEVELS = tuple(range(0, 101, 5))
+REFERENCE_LEGEND = (
+    "Cyan outlines predicted crypts. Gold outlines the predicted mucosa."
+)
 
 
 def element(tag, *content, **attributes):
@@ -90,21 +93,6 @@ def upload_page(error=None):
             "result in a statistical analysis.",
             class_="option",
         ),
-        element(
-            "label",
-            element("input", type="checkbox", name="experimental"),
-            " Also run the experimental crypt model to see a second overlay "
-            "for this image.",
-            class_="option",
-        ),
-        element(
-            "p",
-            "The experimental model requires microscope calibration "
-            "and produces its own mask and area fraction. Its boundaries "
-            "still need validation against manual crypt outlines on external "
-            "microscope images.",
-            class_="hint",
-        ),
         element("button", "Run analysis", type="submit"),
         element(
             "p",
@@ -120,9 +108,10 @@ def upload_page(error=None):
         element("h1", "Analyze a colon cross-section"),
         element(
             "p",
-            "Upload a color H&E image of one transverse colon ring to "
-            "outline the mucosa and crypts and estimate epithelial injury "
-            "on a 0–3 scale.",
+            "Upload a color H&E image of one transverse colon ring. "
+            "DSS crypt refinement outlines the crypts within the predicted "
+            "mucosa. A separate model estimates epithelial injury on a "
+            "0–3 scale.",
             class_="intro",
         ),
         element("p", error, class_="error", role="alert") if error else "",
@@ -154,6 +143,8 @@ def _metrics(data, bands):
         area_title += " (assumed scale)"
     if status in {
         "review_color_cast",
+        "review_crypt_calibration",
+        "review_crypt_whitepoint",
         "review_mucosa_extent",
         "review_no_detected_crypts",
     } or (fraction is None and "unreviewed_crypt_area_pct" in data):
@@ -219,7 +210,7 @@ def _scale_option(name, label, choices, selected):
     )
 
 
-def _detail(key, zoom, opacity, expanded, research_status):
+def _detail(key, zoom, opacity, expanded, research_status, legend):
     """Render calibrated image layers and controls for a server-side redraw."""
     controls = element(
         "form",
@@ -262,9 +253,8 @@ def _detail(key, zoom, opacity, expanded, research_status):
         controls,
         element(
             "p",
-            "Set opacity to 0% to see the original H&E. Gold marks "
-            "crypts and teal outlines the mucosa. Apply the view, then "
-            "scroll to inspect a region.",
+            f"{legend} Set opacity to 0% to see the original H&E. "
+            "Apply the view, then scroll to inspect a region.",
             class_="detail-hint",
         ),
         element(
@@ -330,10 +320,20 @@ def _download(key, name, label, *, research=False, primary=False):
 
 def _research(key, research, status):
     """Display optional experimental estimates and branch-specific failures."""
-    heading = element(
-        "h2", "Experimental crypt segmentation", id="research-heading"
+    refined = research and research.get("crypt_method") == "dss-refined"
+    title = (
+        "DSS crypt refinement"
+        if refined
+        else "Experimental crypt segmentation"
     )
+    heading = element("h2", title, id="research-heading")
     if research:
+        legend = (
+            REFERENCE_LEGEND
+            if "gold" in research.get("overlay_key", {})
+            else "Teal outlines predicted mucosa and bright green "
+            "outlines predicted crypts."
+        )
         fraction = research["measurement"]["research_fraction_after_qc"]
         if fraction is None:
             estimate = (
@@ -363,10 +363,8 @@ def _research(key, research, status):
                     url_for(
                         "experimental_download", key=key, name="overlay.png"
                     ),
-                    "Original image with mucosa outlined in teal and crypts "
-                    "in bright green",
-                    "Teal outlines predicted mucosa and bright green "
-                    "outlines predicted crypts.",
+                    "Predicted crypt and mucosal boundaries on the H&E image",
+                    legend,
                 ),
             ),
             _download(
@@ -426,6 +424,12 @@ def result_page(
 ):
     """Render a saved result with QC decisions, aligned masks and downloads."""
     active = data.get("qc_flags", [])
+    legend = (
+        REFERENCE_LEGEND
+        if data.get("overlay_palette") == "human-reference-v1"
+        else "Gold shading marks predicted crypts. "
+        "Teal outlines the predicted mucosa."
+    )
     items = [
         element("li", flags.get(flag, flag))
         for flag in active
@@ -438,7 +442,12 @@ def result_page(
             "div",
             element(
                 "div",
-                element("h1", "Crypt analysis results"),
+                element(
+                    "h1",
+                    "DSS crypt refinement"
+                    if data.get("crypt_method") == "dss-refined"
+                    else "Crypt analysis results",
+                ),
                 element("p", data["input_name"], class_="intro"),
             ),
             element("a", "Analyze another image", href=url_for("home")),
@@ -448,12 +457,10 @@ def result_page(
         _metrics(data, bands),
         _figure(
             url_for("download", key=key, name="overlay.png"),
-            "Original image next to an overlay with a teal mucosal outline "
-            "and gold crypts",
-            "The original image is on the left. On the right, teal outlines "
-            "the predicted mucosa and gold marks predicted crypts within it.",
+            "Original H&E next to predicted crypts and mucosa",
+            f"Original H&E on the left. Model overlay on the right. {legend}",
         ),
-        _detail(key, zoom, opacity, expanded, research_status)
+        _detail(key, zoom, opacity, expanded, research_status, legend)
         if has_detail
         else "",
         *_score_notes(data, bands, evidence),

@@ -65,7 +65,7 @@ BASE = {
         "font-size": ".87rem",
         "font-weight": "400",
     },
-    "input[type=file],input[type=number]": {
+    "input[type=file],input[type=number],select": {
         "font": "inherit",
         "width": "100%",
         "border": "1px solid #aebbb2",

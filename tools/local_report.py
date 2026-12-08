@@ -106,8 +106,8 @@ def build(delivery, reports):
             "IMPC_low_example",
             "Transverse section with a manual epithelial score of 0",
             (
-                "Part of the tissue extends beyond the frame. Gold marks "
-                "detected crypts. Some visible crypts were missed."
+                "Part of the tissue extends beyond the frame. Some visible "
+                "crypts were missed."
             ),
         ),
     ):
@@ -116,17 +116,22 @@ def build(delivery, reports):
         raw = s["crypt_area_pct"]
         measured = "Review required" if raw is None else f"{raw:.2f}%"
         grade = s["impc_epithelial_injury"]
+        legend = (
+            "Cyan outlines predicted crypts. Gold outlines the mucosa."
+            if s.get("overlay_palette") == "human-reference-v1"
+            else "Gold shading marks predicted crypts. Teal outlines "
+            "the mucosa."
+        )
         cases.append(
             (
                 f"<article><h3>{name}</h3>\n<p>Estimated epithelial score "
                 f"<strong>{grade['score']:.2f} / 3</strong>. Crypt area "
                 f"as a percentage of mucosal area: <strong>{measured}"
                 f'</strong>. {explanation}</p>\n<img loading="lazy" '
-                'alt="Original image on the left. The overlay on the '
-                "right shows the mucosal boundary in teal and predicted "
-                'crypts in gold." src="'
+                'alt="Original H&amp;E on the left and the predicted crypts '
+                'and mucosa on the right." src="'
                 f'{embed(delivery / folder / "analysis/overlay.png")}">\n'
-                '<p class="caption">Software overlay on an image from '
+                f'<p class="caption">{legend} Image from '
                 "IMPC / Wellcome Sanger Institute / 3i, S-BIAD3147, CC BY "
                 '4.0.\n<a href="'
                 f'{escape(source["source_url"], quote=True)}">Source '

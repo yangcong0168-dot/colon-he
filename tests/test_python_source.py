@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import unittest
 
-from tools.study_sources import matches_study_file
+from tools.study_sources import matches_study_file, study_source_path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -37,7 +37,9 @@ class PythonDocumentation(unittest.TestCase):
         for name, record in files.items():
             path = ROOT / name
             original = record["original_sha256"]
-            content = path.read_bytes().replace(b"\r\n", b"\n")
+            content = (
+                study_source_path(path).read_bytes().replace(b"\r\n", b"\n")
+            )
             actual = hashlib.sha256(content).hexdigest()
             with self.subTest(source=name):
                 self.assertEqual(actual, record["reviewed_sha256"])

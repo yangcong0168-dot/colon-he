@@ -8,19 +8,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
 
 from . import pipeline
 from .glands import ROOT
 from .image_input import load_section
-from .mucosa import predict_mucosa
 
 VERSION = "bright_glass_v1"
-RAW_SEGMENTATION_FLAGS = {
-    "no_detected_mucosa",
-    "no_detected_crypts",
-    "mucosa_on_image_edge",
-}
 RAW_FIELDS = (
     "measurement_status",
     "mucosa_area_mm2",
@@ -139,10 +132,8 @@ def load_camera_policy(weights=None):
     }
 
 
-def prepare_segmentation_rgb(rgb, policy):
-    """Return RGB for segmentation and provenance; retain object identity
-    when uncorrected.
-    """
+def _assess_color(rgb, policy):
+    """Assess the native glass background and legacy grade eligibility."""
     samples = _glass_grid(rgb)
     glass = _estimate(samples)
     fraction = float(
@@ -176,55 +167,44 @@ def prepare_segmentation_rgb(rgb, policy):
         "development_gate_passed": policy["qualified"],
         "segmentation_settings_verified": policy["settings_verified"],
     }
-    return (scale_color(rgb, gains) if correct else rgb), info
+    return info
 
 
-def _correct_masks(raw_rgb, corrected_rgb, result, weights, stage):
-    """Recompute masks on balanced RGB and draw them on the original image."""
-    mx, my = result["mask_mpp_x"], result["mask_mpp_y"]
-    config, mucosa_model, gland_model = pipeline._models(weights)
-    if (
-        config.get("deployed_backend", "shan") != "shan"
-        or int(config["threshold"]) != 127
-    ):
-        raise ValueError(
-            "The camera policy was qualified with the original Shan model "
-            "at 127."
-        )
-    mucosa = predict_mucosa(corrected_rgb, math.sqrt(mx * my), mucosa_model)
-    if np.any(mucosa):
-        crypt = (
-            pipeline.gland_scores(corrected_rgb, gland_model) > 127
-        ) & mucosa
-    else:
-        crypt = np.zeros_like(mucosa, dtype=bool)
-    mucosa_pixels, crypt_pixels = int(mucosa.sum()), int(crypt.sum())
-    result.update(
-        measurement_status="available"
-        if mucosa_pixels
-        else "no_detected_mucosa",
-        mucosa_area_mm2=mucosa_pixels * mx * my / 1e6,
-        crypt_area_mm2=crypt_pixels * mx * my / 1e6,
-        crypt_area_pct=100 * crypt_pixels / mucosa_pixels
-        if mucosa_pixels
-        else None,
+def prepare_segmentation_rgb(rgb, policy):
+    """Apply the original camera transform for legacy study reproduction."""
+    info = _assess_color(rgb, policy)
+    if info["corrected"]:
+        return scale_color(
+            rgb, np.asarray(info["gains_rgb"], np.float32)
+        ), info
+    return rgb, info
+
+
+def _review_native_crypts(info, result):
+    """Apply the native-color residual model's acquisition review rules."""
+    info["grade_decision"] = info["decision"]
+    info["segmentation_input"] = "native_rgb"
+    info["corrected"] = False
+    info["gains_rgb"] = [1.0, 1.0, 1.0]
+    glass_ok = (
+        info["glass_fraction"] >= 0.05 and min(info["bright_glass_rgb"]) >= 100
     )
-    flags = [f for f in result["qc_flags"] if f not in RAW_SEGMENTATION_FLAGS]
-    if not mucosa_pixels:
-        flags.append("no_detected_mucosa")
-    elif not crypt_pixels:
-        flags.append("no_detected_crypts")
-    if mucosa[[0, -1], :].any() or mucosa[:, [0, -1]].any():
-        flags.append("mucosa_on_image_edge")
-    result["qc_flags"] = [*flags, "camera_illumination_corrected"]
-    for name, mask in (("mucosa_mask", mucosa), ("crypt_mask", crypt)):
-        Image.fromarray(mask.astype(np.uint8) * 255).save(
-            stage / f"{name}.png"
+    color_review = info["strong_cast"] or not glass_ok
+    info["decision"] = "review" if color_review else "unchanged"
+    if color_review:
+        result["measurement_status"] = "review_color_cast"
+        result["qc_flags"].append(
+            "strong_color_cast_review"
+            if info["strong_cast"]
+            else "review_crypt_whitepoint"
         )
-    result["crypt_component_count"] = pipeline.components(
-        crypt, mx, my, stage / "crypt_components.csv"
-    )
-    pipeline.preview(raw_rgb, mucosa, crypt, stage / "overlay.png")
+    if result["scale_source"] not in {"provided", "OME", "OpenSlide"}:
+        result["qc_flags"].append("review_crypt_calibration")
+        if result["measurement_status"] == "available":
+            result["measurement_status"] = "review_crypt_calibration"
+        if result["crypt_area_pct"] is not None:
+            result["unreviewed_crypt_area_pct"] = result["crypt_area_pct"]
+            result["crypt_area_pct"] = None
 
 
 def analyze(
@@ -236,9 +216,7 @@ def analyze(
     weights=None,
     display_name=None,
 ):
-    """Analyze the original once, optionally adapt segmentation and
-    publish the full result atomically.
-    """
+    """Analyze native H&E once and audit the camera and physical scale."""
     path, destination = Path(path), Path(destination)
     if destination.exists():
         raise ValueError("Choose a new result directory.")
@@ -264,7 +242,7 @@ def analyze(
                 raise ValueError(
                     "The source image changed during acquisition analysis."
                 )
-        corrected, info = prepare_segmentation_rgb(section.rgb, policy)
+        info = _assess_color(section.rgb, policy)
         signature = result["model_signature"]
         info["baseline_model_signature"] = signature
         info["baseline_qc_flags"] = list(result["qc_flags"])
@@ -277,14 +255,7 @@ def analyze(
             f"{signature}|{policy['signature']}".encode()
         ).hexdigest()
         result["camera_color"] = info
-        if info["corrected"]:
-            _correct_masks(section.rgb, corrected, result, weights, stage)
-        elif info["decision"] == "review":
-            result["qc_flags"] = [
-                *result["qc_flags"],
-                "strong_color_cast_review",
-            ]
-            result["measurement_status"] = "review_color_cast"
+        _review_native_crypts(info, result)
         if info["strong_cast"]:
             result["qc_flags"].append("raw_shan_grade_color_sensitive")
         (stage / "summary.json").write_text(

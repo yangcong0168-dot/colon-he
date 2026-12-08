@@ -25,13 +25,10 @@ import cv2
 import numpy as np
 from PIL import Image
 from colon_he import analysis, camera
-from colon_he.crypt_challenger import (
-    crypt_challenger_scores,
-    load_crypt_challenger_model,
-)
 from colon_he.glands import ROOT
 from colon_he.image_input import load_section
 from colon_he.mucosa import load_mucosa_model, predict_mucosa
+from colon_he.outlines import outline_overlay
 
 
 class CalibrationRequired(ValueError):
@@ -70,8 +67,11 @@ def sha256(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def estimate(path, mpp, provenance):
+def estimate(path, mpp, provenance, model="dss-refined"):
     """Predict crypts and mucosa and record quality-reviewed measurements."""
+    if model not in {"independent", "dss-refined"}:
+        raise ValueError("Unknown crypt model.")
+    refined = model == "dss-refined"
     section = calibrated_section(path, mpp)
     pitch = math.sqrt(section.mpp_x * section.mpp_y)
     sufficient = analysis.tissue_evidence(analysis._preview(path, mpp, None))[
@@ -81,9 +81,12 @@ def estimate(path, mpp, provenance):
     _, info = camera.prepare_segmentation_rgb(section.rgb, policy)
     white = np.asarray(info["bright_glass_rgb"], dtype=float)
     eligible = info["glass_fraction"] >= 0.05 and np.min(white) >= 100
-    gains = 255 / white if eligible else np.ones(3)
+    white_balance = eligible and not refined
+    gains = 255 / white if white_balance else np.ones(3)
     model_rgb = (
-        camera.scale_color(section.rgb, gains) if eligible else section.rgb
+        camera.scale_color(section.rgb, gains)
+        if white_balance
+        else section.rgb
     )
     partial = analysis.grade_disposition(
         section.source_size,
@@ -95,10 +98,21 @@ def estimate(path, mpp, provenance):
     mucosa_pixels = int(np.count_nonzero(mucosa))
     crypt = np.zeros_like(mucosa, dtype=bool)
     if mucosa_pixels:
-        scores = crypt_challenger_scores(
-            model_rgb, load_crypt_challenger_model(), pitch
-        )
-        crypt = (scores > 127) & mucosa
+        if refined:
+            from colon_he.crypt_residual import segment_crypts
+
+            crypt = segment_crypts(model_rgb, pitch, mucosa)
+        else:
+            # Reproduce the archived independent-model study only.
+            from colon_he.crypt_challenger import (
+                crypt_challenger_scores,
+                load_crypt_challenger_model,
+            )
+
+            scores = crypt_challenger_scores(
+                model_rgb, load_crypt_challenger_model(), pitch
+            )
+            crypt = (scores > 127) & mucosa
     crypt_pixels = int(np.count_nonzero(crypt))
     area_fraction = crypt_pixels / mucosa_pixels if mucosa_pixels else None
     frame_fraction = mucosa_pixels / mucosa.size
@@ -112,19 +126,34 @@ def estimate(path, mpp, provenance):
     flags = [
         (not sufficient, "insufficient_tissue"),
         (partial, "partial_field"),
-        (not eligible, "review_color"),
+        (not eligible or (refined and info["strong_cast"]), "review_color"),
         (not mucosa_pixels, "missing_mucosa"),
         (extent, "review_mucosa_extent"),
         (mucosa_pixels and not crypt_pixels, "review_no_detected_crypts"),
     ]
     reasons = [reason for present, reason in flags if present]
+    model_files = (
+        ["gland_unet.hdf5", "crypt_residual.json", "crypt_residual.npz"]
+        if refined
+        else ["crypt_challenger.json", "crypt_challenger.npz"]
+    )
     summary = {
-        "research_schema": "independent_crypt_whitepoint_v1",
+        "research_schema": (
+            "dss_crypt_refinement_v1"
+            if refined
+            else "independent_crypt_whitepoint_v1"
+        ),
+        "crypt_method": model,
         "research_use_only": True,
         "default_experiment_statistics_eligible": False,
         "external_manual_mask_validation": False,
         "interpretation": (
-            "Exploratory area fraction. The external IMPC cohort has no "
+            "The residual U-Net estimates visible crypt area in predicted "
+            "mucosa. The public examples share the base model's source "
+            "archive. Accuracy in new DSS cohorts requires independent "
+            "crypt and mucosa outlines."
+            if refined
+            else "Exploratory area fraction. The external IMPC cohort has no "
             "manual crypt or mucosa outlines."
         ),
         "source": {
@@ -140,7 +169,13 @@ def estimate(path, mpp, provenance):
             "mask_mpp_xy": [section.mpp_x, section.mpp_y],
         },
         "whitepoint": {
-            "action": "whitepoint" if eligible else "review_whitepoint",
+            "action": (
+                "native_rgb"
+                if refined
+                else "whitepoint"
+                if eligible
+                else "review_whitepoint"
+            ),
             "glass_fraction": info["glass_fraction"],
             "glass_rgb": white.tolist(),
             "gains_rgb": gains.tolist(),
@@ -157,8 +192,7 @@ def estimate(path, mpp, provenance):
         "models": {
             name: sha256(ROOT / "weights" / name)
             for name in (
-                "crypt_challenger.json",
-                "crypt_challenger.npz",
+                *model_files,
                 "mucosa_model.json",
                 "mucosa_context.npz",
                 "camera_policy.json",
@@ -170,10 +204,20 @@ def estimate(path, mpp, provenance):
             "255": "predicted crypt within predicted mucosa",
         },
         "overlay_key": {
-            "cyan": "mucosa boundaries",
-            "lime green with dark outline": "crypt boundaries",
+            "cyan": "crypt boundaries",
+            "gold": "mucosa boundaries",
         },
     }
+    if refined:
+        summary["refinement_code_sha256"] = sha256(
+            ROOT / "colon_he" / "crypt_residual.py"
+        )
+        summary["refinement"] = {
+            "method": "Atrophy-focused residual U-Net",
+            "training_record": json.loads(
+                (ROOT / "weights/crypt_residual.json").read_text("utf-8")
+            ),
+        }
     return section.rgb, mucosa, crypt, summary
 
 
@@ -194,26 +238,7 @@ def write_outputs(out, original, mucosa, crypt, summary, initial_directory):
     mask = np.zeros(mucosa.shape, np.uint8)
     mask[mucosa] = 128
     mask[crypt] = 255
-    overlay = original.copy()
-    for region, color, width in [
-        (mucosa, (0, 200, 235), 4),
-        (crypt, (160, 255, 20), 5),
-    ]:
-        contours, _ = cv2.findContours(
-            region.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE
-        )
-        if region is crypt:
-            cv2.drawContours(
-                overlay,
-                contours,
-                -1,
-                (28, 35, 30),
-                width + 3,
-                lineType=cv2.LINE_AA,
-            )
-        cv2.drawContours(
-            overlay, contours, -1, color, width, lineType=cv2.LINE_AA
-        )
+    overlay = outline_overlay(original, mucosa, crypt)
     out.parent.mkdir(parents=True, exist_ok=True)
     # A normal sibling directory inherits the destination ACL on Windows.
     # Publish
@@ -243,10 +268,9 @@ def write_outputs(out, original, mucosa, crypt, summary, initial_directory):
 
 
 def main():
-    """Run the independent crypt model on one calibrated source image."""
+    """Run DSS crypt refinement on one calibrated source image."""
     parser = argparse.ArgumentParser(
-        description=__doc__
-        + " Research only. The external cohort has no manual crypt masks."
+        description="Run DSS crypt refinement on one calibrated colon H&E."
     )
     parser.add_argument(
         "image",
@@ -268,6 +292,12 @@ def main():
             "Verified native micrometres per pixel. Required without "
             "OME/scanner calibration."
         ),
+    )
+    parser.add_argument(
+        "--model",
+        choices=("dss-refined",),
+        default="dss-refined",
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--source-url",
@@ -301,7 +331,7 @@ def main():
             provenance["image_name"] = args.display_name.replace(
                 chr(92), "/"
             ).rsplit("/", 1)[-1]
-        result = estimate(args.image, args.mpp, provenance)
+        result = estimate(args.image, args.mpp, provenance, args.model)
         write_outputs(args.out, *result, initial_directory=initial_directory)
     except CalibrationRequired as exc:
         parser.exit(3, f"CALIBRATION_REQUIRED: {exc}\n")
@@ -309,7 +339,7 @@ def main():
         parser.exit(2, f"INPUT_OR_OUTPUT_ERROR: {exc}\n")
     print(
         (
-            f"Experimental output ({result[3]['measurement']['status']}): "
+            f"DSS crypt refinement ({result[3]['measurement']['status']}): "
             f"{args.out}"
         )
     )

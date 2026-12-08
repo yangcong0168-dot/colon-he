@@ -98,6 +98,7 @@ class DetailView(unittest.TestCase):
                     source.read_bytes()
                 ).hexdigest(),
                 "input_name": "<section>.png",
+                "overlay_palette": "human-reference-v1",
                 "qc_flags": [],
                 "crypt_area_pct": 5.0,
                 "crypt_area_mm2": 0.05,
@@ -122,6 +123,7 @@ class DetailView(unittest.TestCase):
                 with client.get(base) as response:
                     markup = response.get_data(as_text=True)
                     self.assertIn("detail-zoom", markup)
+                    self.assertIn('style="opacity:1"', markup)
                     self.assertIn("&lt;section&gt;.png", markup)
                     self.assertNotIn("<script", markup)
                 with client.get(base + "?zoom=225&opacity=0") as response:
@@ -147,11 +149,20 @@ class DetailView(unittest.TestCase):
                     with Image.open(io.BytesIO(response.data)) as image:
                         self.assertEqual(image.size, (MAX_SIDE, 533))
                         layer = image.convert("RGBA")
-                        self.assertEqual(
-                            layer.getpixel((1660, 215)), (247, 177, 37, 255)
+                        self.assertEqual(layer.getpixel((1660, 215))[3], 0)
+                        self.assertIn(
+                            (0, 210, 213, 255),
+                            [
+                                layer.getpixel((x, 215))
+                                for x in range(1598, 1603)
+                            ],
                         )
-                        self.assertEqual(
-                            layer.getpixel((890, 225)), (0, 108, 125, 255)
+                        self.assertIn(
+                            (255, 175, 0, 255),
+                            [
+                                layer.getpixel((x, 225))
+                                for x in range(887, 892)
+                            ],
                         )
                         self.assertEqual(layer.getpixel((40, 25))[3], 0)
                 self.assertEqual(

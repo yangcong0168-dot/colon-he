@@ -20,9 +20,9 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from colon_he import camera, pipeline
-from colon_he.glands import ROOT, gland_scores
+from colon_he.glands import ROOT, gland_scores, load_gland_model
 from colon_he.image_input import load_section
-from colon_he.mucosa import predict_mucosa
+from colon_he.mucosa import load_mucosa_model, predict_mucosa
 from camera_color_stress import average, measures, read_image
 from train_mucosa import samples
 
@@ -186,7 +186,11 @@ if __name__ == "__main__":
     a = parser.parse_args()
     cv2.setNumThreads(1)
     weights = ROOT / "weights"
-    model_set = pipeline._models(weights)
+    model_set = (
+        json.loads((weights / "gland_settings.json").read_text()),
+        load_mucosa_model(weights / "mucosa_model.json"),
+        load_gland_model(weights / "gland_unet.hdf5"),
+    )
     photometry = camera.load_camera_policy(weights)
     if a.mode == "validate":
         validate(a.source, a.output, model_set, photometry)

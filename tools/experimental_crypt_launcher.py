@@ -1,4 +1,4 @@
-"""Launch the experimental crypt workflow with a file picker or CLI."""
+"""Launch DSS crypt refinement with a file picker or CLI."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 BACKEND = Path(__file__).with_name("experimental_crypt.py")
-TITLE = "Experimental mouse crypt segmentation"
+TITLE = "DSS crypt refinement"
 
 
 def pixel_size(text):
@@ -44,7 +44,7 @@ def start(image, out, mpp, log):
         raise FileNotFoundError(f"Input image not found: {image}")
     if not BACKEND.is_file():
         raise FileNotFoundError(
-            f"Experimental analysis script not found: {BACKEND}"
+            f"DSS crypt analysis script not found: {BACKEND}"
         )
     command = [sys.executable, str(BACKEND), str(image), "--out", str(out)]
     if mpp is not None:
@@ -116,7 +116,7 @@ def measurement_status(result):
         ", ".join(labels) or "the model flagged the measurement for review"
     )
     return (
-        "The experimental overlay is ready. Review the area fraction "
+        "The DSS crypt overlay is ready. Review the area fraction "
         f"because {reason}."
     )
 
@@ -159,7 +159,7 @@ def noninteractive(args):
         return code
     data, overlay = result_files(out)
     print(measurement_status(data))
-    print(f"Experimental overlay saved to {overlay}", flush=True)
+    print(f"DSS crypt overlay saved to {overlay}", flush=True)
     if not args.no_open:
         open_local(overlay)
     return 0
@@ -236,7 +236,7 @@ def window(args):
             "folder",
             (
                 "The original directory is read-only. Choose a folder "
-                "for the experimental results."
+                "for the DSS crypt results."
             ),
         )
         if not selected:

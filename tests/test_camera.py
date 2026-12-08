@@ -118,21 +118,14 @@ class CameraTest(unittest.TestCase):
             "qc_flags": ["no_detected_crypts"],
         }
 
-    def test_correction_preserves_source_grade_and_uses_original_backdrop(
-        self,
-    ):
-        """Retain the raw score and use the original colors for the overlay."""
+    def test_native_masks_are_never_recomputed_on_tinted_images(self):
+        """Review color without replacing the native crypt mask or grades."""
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             neutral = directory / "neutral.png"
             red = directory / "camera.png"
             Image.new("RGB", (512, 512), (247, 245, 246)).save(neutral)
             Image.new("RGB", (512, 512), (250, 172, 155)).save(red)
-            mucosa = np.zeros((512, 512), bool)
-            mucosa[128:384, 128:384] = True
-            score = np.zeros_like(mucosa, dtype=np.uint8)
-            score[128:256, 128:384] = 255
-            models = ({"threshold": 127}, None, None)
             with (
                 patch.object(
                     camera, "load_camera_policy", return_value=POLICY
@@ -140,55 +133,35 @@ class CameraTest(unittest.TestCase):
                 patch.object(
                     camera.pipeline, "analyze", side_effect=self.baseline
                 ) as core,
-                patch.object(camera.pipeline, "_models", return_value=models),
-                patch.object(
-                    camera, "predict_mucosa", return_value=mucosa
-                ) as predictor,
-                patch.object(
-                    camera.pipeline, "gland_scores", return_value=score
-                ),
+                patch.object(camera, "scale_color") as color_transform,
             ):
-                a = camera.analyze(
-                    neutral, directory / "neutral-output", mpp=0.5
-                )
+                a = camera.analyze(neutral, directory / "neutral", mpp=0.5)
                 b = camera.analyze(
-                    red,
-                    directory / "red-output",
-                    mpp=0.5,
-                    display_name="camera.jpg",
+                    red, directory / "red", mpp=0.5, display_name="camera.jpg"
                 )
             self.assertEqual(core.call_count, 2)
-            self.assertEqual(predictor.call_count, 1)
+            color_transform.assert_not_called()
             self.assertEqual(a["model_signature"], b["model_signature"])
+            self.assertEqual(b["camera_color"]["grade_decision"], "corrected")
             self.assertEqual(
-                b["camera_color"]["baseline_model_signature"], "base-model"
+                b["camera_color"]["segmentation_input"], "native_rgb"
             )
-            self.assertEqual(
-                b["camera_color"]["raw_measurements"]["crypt_area_pct"], 0.0
-            )
-            self.assertEqual(b["raw_crypt_area_pct"], 0.0)
-            self.assertEqual(b["crypt_area_pct"], 50.0)
-            self.assertEqual(b["crypt_component_count"], 1)
-            self.assertEqual(b["input_name"], "camera.jpg")
-            self.assertEqual(
-                b["input_sha256"], hashlib.sha256(red.read_bytes()).hexdigest()
-            )
-            self.assertEqual(
-                b["qc_flags"],
-                [
-                    "camera_illumination_corrected",
-                    "raw_shan_grade_color_sensitive",
-                ],
-            )
+            self.assertFalse(b["camera_color"]["corrected"])
+            self.assertEqual(b["measurement_status"], "review_color_cast")
+            self.assertIn("strong_color_cast_review", b["qc_flags"])
             self.assertEqual(b["injury"], {"score_z": -0.5})
             self.assertEqual(b["impc_epithelial_injury"], {"score": 1.3})
-            with Image.open(directory / "red-output/overlay.png") as overlay:
-                self.assertEqual(overlay.getpixel((15, 70)), (250, 172, 155))
-            with Image.open(directory / "red-output/crypt_mask.png") as mask:
-                self.assertEqual(np.count_nonzero(np.asarray(mask)), 128 * 256)
-            saved = json.loads(
-                (directory / "red-output/summary.json").read_text()
-            )
+            self.assertEqual(b["input_name"], "camera.jpg")
+            for name in (
+                "crypt_mask.png",
+                "overlay.png",
+                "crypt_components.csv",
+            ):
+                self.assertEqual(
+                    (directory / "red" / name).read_bytes(),
+                    (directory / "neutral" / name).read_bytes(),
+                )
+            saved = json.loads((directory / "red/summary.json").read_text())
             self.assertEqual(saved, b)
 
     def test_review_preserves_raw_and_failure_publishes_nothing(self):
@@ -224,7 +197,7 @@ class CameraTest(unittest.TestCase):
                     ),
                     patch.object(
                         camera,
-                        "_correct_masks",
+                        "_assess_color",
                         side_effect=RuntimeError("inference failure"),
                     ),
                     self.assertRaisesRegex(RuntimeError, "inference failure"),

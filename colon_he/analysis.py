@@ -197,7 +197,9 @@ def _public_scores(result, quality):
         result["source_size_px"],
         result["source_mpp_x"],
         result["source_mpp_y"],
-        result["camera_color"]["decision"],
+        result["camera_color"].get(
+            "grade_decision", result["camera_color"]["decision"]
+        ),
     )
     quality.update(
         **dispositions,

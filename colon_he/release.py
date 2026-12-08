@@ -80,7 +80,9 @@ def _check_extent(result):
         f"{previous}|{SIGNATURE}".encode()
     ).hexdigest()
     if flag:
-        result["unreviewed_crypt_area_pct"] = result["crypt_area_pct"]
+        result.setdefault(
+            "unreviewed_crypt_area_pct", result["crypt_area_pct"]
+        )
         result["crypt_area_pct"] = None
         result["measurement_status"] = "review_mucosa_extent"
         result["qc_flags"].append("review_mucosa_extent")

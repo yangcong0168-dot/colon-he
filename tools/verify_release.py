@@ -34,8 +34,11 @@ DEPLOYED_FILES = {
     "tools/experimental_crypt_launcher.py",
     "tools/fetch_weights.py",
     "tools/study_sources.py",
+    "reports/study_sources/shan_pipeline.py",
     "weights/crypt_challenger.json",
     "weights/crypt_challenger.npz",
+    "weights/crypt_residual.json",
+    "weights/crypt_residual.npz",
     *EXTERNAL,
 }
 TEXT = {".py", ".md", ".txt"}

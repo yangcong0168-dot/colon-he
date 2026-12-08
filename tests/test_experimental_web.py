@@ -1,31 +1,31 @@
-"""Check that optional crypt measurements preserve the primary result."""
+"""Check the default DSS upload and access to results from older versions."""
 
-import io
 import hashlib
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock
 import zipfile
 
-from colon_he.web import create_app, EXPERIMENTAL_FILES, RESULT_FILES
+from colon_he.web import EXPERIMENTAL_FILES, RESULT_FILES, create_app
 
 
-class OptionalResearchUpload(unittest.TestCase):
-    """Check that optional crypt analysis preserves the primary readouts."""
+class CryptUpload(unittest.TestCase):
+    """Exercise the single-result upload and archived secondary overlays."""
 
     @staticmethod
     def primary(path, out, *, display_name, mpp, fallback_mpp):
-        """Create a synthetic primary result using the posted image bytes."""
-        if path.read_bytes() != b"same slide":
-            raise AssertionError("Uploaded bytes changed.")
+        """Represent the single DSS analysis using the posted source bytes."""
+        source = path.read_bytes()
         out.mkdir()
         for name in RESULT_FILES:
             (out / name).write_bytes(name.encode())
         summary = {
             "input_name": display_name,
-            "input_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "input_sha256": hashlib.sha256(source).hexdigest(),
+            "crypt_method": "dss-refined",
             "qc_flags": [],
             "crypt_area_pct": 25.0,
             "crypt_area_mm2": 0.5,
@@ -40,148 +40,89 @@ class OptionalResearchUpload(unittest.TestCase):
         (out / "summary.json").write_text(json.dumps(summary))
         return summary
 
-    @staticmethod
-    def upload(client, **fields):
-        """Post one test image and retrieve its completed result page."""
-        data = {"image": (io.BytesIO(b"same slide"), "original.png"), **fields}
-        reply = client.post("/analyze", data=data)
-        if reply.status_code != 303:
-            raise AssertionError(reply.get_data(as_text=True))
-        return reply.location, client.get(reply.location).get_data(
-            as_text=True
-        )
-
-    def test_checkbox_both_models_and_separate_downloads(self):
-        """Use one upload for two models and separate their outputs."""
-        with (
-            tempfile.TemporaryDirectory() as work,
-            create_app(work, self.primary).test_client() as client,
-        ):
-            self.assertIn(
-                'type="checkbox" name="experimental">',
-                client.get("/").get_data(as_text=True),
-            )
-            with patch("colon_he.web._run_experimental") as unused:
-                original, html = self.upload(client, mpp="0.63")
-                unused.assert_not_called()
-            self.assertNotIn("research-heading", html)
-
-            def research(path, out, mpp, display_name):
-                """Record the source image in the experimental result."""
-                self.assertEqual(
-                    (path.read_bytes(), mpp, display_name),
-                    (b"same slide", 0.63, "original.png"),
-                )
-                out.mkdir()
-                for name in EXPERIMENTAL_FILES:
-                    (out / name).write_bytes(b"research")
-                (out / "experimental_result.json").write_text(
-                    json.dumps(
-                        {
-                            "source": {
-                                "image_name": display_name,
-                                "sha256": hashlib.sha256(
-                                    path.read_bytes()
-                                ).hexdigest(),
-                            },
-                            "measurement": {
-                                "research_fraction_after_qc": 0.1425
-                            },
-                        }
-                    )
-                )
-                return "complete"
-
-            with patch("colon_he.web._run_experimental", side_effect=research):
-                combined, html = self.upload(
-                    client, mpp="0.63", experimental="on"
-                )
-            self.assertIn("14.25%", html)
-            self.assertIn("2 / 3", html)
-            self.assertIn("25.0%", html)
-            for name in EXPERIMENTAL_FILES:
-                with client.get(
-                    combined + "/experimental/" + name
-                ) as response:
-                    self.assertEqual(response.status_code, 200)
-            with client.get(
-                combined + "/experimental/experimental_result.json"
-            ) as response:
-                provenance = json.loads(response.data)["source"]
-            with client.get(combined + "/summary.json") as response:
-                primary = json.loads(response.data)
-            self.assertEqual(
-                provenance,
-                {
-                    "image_name": primary["input_name"],
-                    "sha256": primary["input_sha256"],
-                },
-            )
-            self.assertEqual(
-                client.get(
-                    combined + "/experimental/summary.json"
-                ).status_code,
-                404,
-            )
-            self.assertEqual(
-                client.get(original + "/experimental/overlay.png").status_code,
-                404,
-            )
-            for address in (combined, original):
-                with (
-                    client.get(address + "/results.zip") as response,
-                    zipfile.ZipFile(io.BytesIO(response.data)) as z,
-                ):
-                    self.assertEqual(set(z.namelist()), set(RESULT_FILES))
+    def test_single_upload_and_stale_model_choices(self):
+        """Every form, including a cached legacy form, runs one analysis."""
+        with tempfile.TemporaryDirectory() as tmp:
+            analyzer = Mock(side_effect=self.primary)
+            client = create_app(tmp, analyzer).test_client()
+            html = client.get("/").get_data(as_text=True)
+            self.assertIn("DSS crypt refinement", html)
+            self.assertNotIn("Additional crypt analysis", html)
+            self.assertNotIn('name="experimental"', html)
+            for choice in (None, "on", "dss-refined"):
+                with self.subTest(choice=choice):
+                    analyzer.reset_mock()
+                    form = {
+                        "image": (io.BytesIO(b"same slide"), "original.png"),
+                        "mpp": "0.63",
+                    }
+                    if choice is not None:
+                        form["experimental"] = choice
+                    reply = client.post("/analyze", data=form)
+                    self.assertEqual(reply.status_code, 303)
+                    analyzer.assert_called_once()
+                    self.assertEqual(analyzer.call_args.kwargs["mpp"], 0.63)
+                    url = reply.location
+                    html = client.get(url).get_data(as_text=True)
+                    self.assertIn("<h1>DSS crypt refinement</h1>", html)
+                    self.assertIn("2 / 3", html)
+                    self.assertIn("25.0%", html)
+                    self.assertNotIn("research-heading", html)
+                    with client.get(url + "/results.zip") as response:
+                        with zipfile.ZipFile(io.BytesIO(response.data)) as z:
+                            self.assertEqual(
+                                set(z.namelist()), set(RESULT_FILES)
+                            )
+                            summary = json.loads(z.read("summary.json"))
+                    self.assertEqual(summary["crypt_method"], "dss-refined")
                     self.assertEqual(
-                        z.read("crypt_mask.png"), b"crypt_mask.png"
+                        client.get(
+                            url + "/experimental/overlay.png"
+                        ).status_code,
+                        404,
                     )
-            research_json = (
-                Path(work)
-                / combined.rsplit("/", 1)[1]
-                / "experimental/experimental_result.json"
-            )
-            research_json.write_text('{"measurement": {}}')
-            html = client.get(combined).get_data(as_text=True)
-            self.assertIn("Experimental segmentation failed", html)
-            self.assertIn("2 / 3", html)
 
-    def test_missing_calibration_and_model_failure_preserve_main(self):
-        """Retain primary results if optional segmentation fails."""
-        with (
-            tempfile.TemporaryDirectory() as work,
-            create_app(work, self.primary).test_client() as client,
-        ):
-            with patch("colon_he.web.subprocess.run") as run:
-                run.return_value.returncode = 3
-                key, html = self.upload(client, shan="on", experimental="on")
-                self.assertNotIn("--mpp", run.call_args.args[0])
-                self.assertIn(
-                    "--display-name=original.png", run.call_args.args[0]
-                )
-                self.assertIn(
-                    "Experimental segmentation requires "
-                    "microscope calibration",
-                    html,
-                )
-            with patch(
-                "colon_he.web._run_experimental",
-                side_effect=RuntimeError("test failure"),
-            ):
-                with self.assertLogs("colon_he.web", "ERROR"):
-                    key, html = self.upload(
-                        client, mpp="0.61", experimental="on"
-                    )
-                self.assertIn("Experimental segmentation failed", html)
-            self.assertIn("2 / 3", html)
-            with client.get(key + "/summary.json") as primary:
-                self.assertEqual(primary.status_code, 200)
-                self.assertFalse(
-                    json.loads(primary.data).get("research_use_only")
-                )
-            self.assertEqual(
-                client.get(key + "/experimental/overlay.png").status_code, 404
+    def test_archived_supplement_remains_viewable(self):
+        """Display and download the supplement for a historical case."""
+        with tempfile.TemporaryDirectory() as tmp:
+            key = "1" * 32
+            out = Path(tmp) / key
+            source = Path(tmp) / "original.png"
+            source.write_bytes(b"old slide")
+            primary = self.primary(
+                source,
+                out,
+                display_name=source.name,
+                mpp=0.63,
+                fallback_mpp=None,
             )
+            del primary["crypt_method"]
+            (out / "summary.json").write_text(json.dumps(primary))
+            extra = out / "experimental"
+            extra.mkdir()
+            for filename in EXPERIMENTAL_FILES:
+                (extra / filename).write_bytes(b"archived")
+            record = extra / "experimental_result.json"
+            record.write_text(
+                json.dumps(
+                    {"measurement": {"research_fraction_after_qc": 0.1425}}
+                )
+            )
+            client = create_app(tmp).test_client()
+            url = "/results/" + key
+            text = client.get(url).get_data(as_text=True)
+            self.assertIn("<h1>Crypt analysis results</h1>", text)
+            self.assertIn("14.25%", text)
+            for filename in EXPERIMENTAL_FILES:
+                with client.get(url + "/experimental/" + filename) as download:
+                    self.assertEqual(download.status_code, 200)
+            self.assertEqual(
+                client.get(url + "/experimental/summary.json").status_code, 404
+            )
+            record.write_text('{"measurement": {}}')
+            text = client.get(url).get_data(as_text=True)
+            self.assertIn("Experimental segmentation failed", text)
+            self.assertIn("2 / 3", text)
 
 
 if __name__ == "__main__":

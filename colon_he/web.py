@@ -6,8 +6,6 @@ import json
 import math
 import os
 import re
-import subprocess
-import sys
 import tempfile
 import threading
 import uuid
@@ -41,35 +39,16 @@ EXPERIMENTAL_FILES = {
 }
 
 
-def _run_experimental(source, destination, mpp, display_name):
-    """Run the optional model in a separate process using its CLI rules."""
-    command = [
-        sys.executable,
-        str(ROOT / "tools" / "experimental_crypt.py"),
-        str(source),
-        "--out",
-        str(destination),
-        f"--display-name={display_name}",
-    ]
-    if mpp is not None:
-        command.extend(["--mpp", str(mpp)])
-    result = subprocess.run(
-        command,
-        capture_output=True,
-        timeout=600,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
-    if result.returncode == 3:
-        return "needs_calibration"
-    if result.returncode:
-        raise RuntimeError(
-            f"Experimental segmentation exited with code {result.returncode}."
-        )
-    return "complete"
-
-
 BANDS = {"lower": "Lower", "intermediate": "Intermediate", "higher": "Higher"}
 FLAGS = {
+    "review_crypt_calibration": (
+        "Confirm the microscope or scanner pixel size before using the "
+        "crypt area. The overlay is available for preview."
+    ),
+    "review_crypt_whitepoint": (
+        "Too little reliable glass background is visible to check the "
+        "staining color. Review the crypt overlay before using the area."
+    ),
     "review_no_detected_crypts": (
         "No crypts were detected in the predicted mucosa. Inspect the "
         "magnified image for missed crypts before interpreting the "
@@ -97,9 +76,8 @@ FLAGS = {
         "uses the original image colors."
     ),
     "strong_color_cast_review": (
-        "This image has a strong color cast that could not be corrected "
-        "automatically. Check the glass background and overlay before "
-        "interpreting the area."
+        "The image has a strong color cast. Check the glass background "
+        "and the crypt overlay before interpreting the area."
     ),
     "assumed_scale": (
         "This preview uses the selected assumption of 0.5 µm/px. Areas "
@@ -219,36 +197,6 @@ def create_app(output_dir=None, analyzer=analyze):
                         app.logger.exception(
                             "Could not prepare optional detail layers"
                         )
-                if request.form.get("experimental") == "on":
-                    try:
-                        research_status = _run_experimental(
-                            source,
-                            output / key / "experimental",
-                            mpp,
-                            basename,
-                        )
-                    except Exception:
-                        app.logger.exception(
-                            "Optional experimental segmentation failed"
-                        )
-                        research_status = "failed"
-                    if research_status != "complete":
-                        try:
-                            (
-                                output / key / "experimental_status.txt"
-                            ).write_text(research_status, encoding="ascii")
-                        except OSError:
-                            app.logger.exception(
-                                "Could not save optional experiment status"
-                            )
-                            return redirect(
-                                url_for(
-                                    "result",
-                                    key=key,
-                                    experimental=research_status,
-                                ),
-                                code=303,
-                            )
             return redirect(url_for("result", key=key), code=303)
         except (
             ValueError,
@@ -274,8 +222,16 @@ def create_app(output_dir=None, analyzer=analyze):
     def result(key):
         """Show a case with independent grading and optional detail layers."""
         location = directory(key)
+        data = json.loads(
+            (location / "summary.json").read_text(encoding="utf-8")
+        )
+        default_opacity = (
+            100 if data.get("overlay_palette") == "human-reference-v1" else 50
+        )
         zoom = request.args.get("zoom", default=100, type=int)
-        opacity = request.args.get("opacity", default=50, type=int)
+        opacity = request.args.get(
+            "opacity", default=default_opacity, type=int
+        )
         for name, value, allowed in (
             ("zoom", zoom, ZOOM_LEVELS),
             ("opacity", opacity, OPACITY_LEVELS),
@@ -284,11 +240,12 @@ def create_app(output_dir=None, analyzer=analyze):
                 name in request.args and request.args[name] != str(value)
             ):
                 abort(400, description=f"Invalid {name} setting.")
-        data = json.loads(
-            (location / "summary.json").read_text(encoding="utf-8")
-        )
         translate_endpoint_labels(data)
-        research_status = request.args.get("experimental")
+        research_status = (
+            request.args.get("experimental")
+            if data.get("crypt_method") != "dss-refined"
+            else None
+        )
         research = None
         try:
             marker = location / "experimental_status.txt"

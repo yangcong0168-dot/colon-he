@@ -10,9 +10,9 @@ import json
 from pathlib import Path
 
 if __package__:
-    from .study_sources import matches_study_file
+    from .study_sources import matches_study_file, study_source_path
 else:
-    from study_sources import matches_study_file
+    from study_sources import matches_study_file, study_source_path
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = (
@@ -64,7 +64,7 @@ def run(verify, inventory, exact=False):
         changed = []
         for name, original in saved["files"].items():
             path = ROOT / name
-            current = sha(path)
+            current = sha(study_source_path(path))
             if current != original and (
                 exact or not matches_study_file(path, original, current)
             ):
@@ -80,7 +80,7 @@ def run(verify, inventory, exact=False):
         )
     challenger = json.loads((ROOT / MODELS[-1]).read_text())
     all_files = (*MODELS, *METHODS, "weights/" + challenger["weights"])
-    hashes = {name: sha(ROOT / name) for name in all_files}
+    hashes = {name: sha(study_source_path(ROOT / name)) for name in all_files}
     record = {
         "utc": datetime.now(timezone.utc).isoformat(),
         "cohort_manifest_sha256": sha(inventory),
