@@ -4,6 +4,12 @@ Upload one H&E-stained cross section of a mouse colon to see the predicted mucos
 
 Try a bundled H&E image with a published reference score. On the 0–3 epithelial injury scale, mean absolute error was 0.27 points in the primary test cohort of 154 mice and 0.46 points in a separate test of 37 mice from different dates and litters. Crypt segmentation was more sensitive to the image source. On three manually outlined Shan images from two mice, the mean absolute error in crypt area fraction was 2.33 percentage points. On images from another source, the original model detected no crypts in 13 of 16 mice. The software flags empty crypt masks and implausible mucosal area measurements and preserves the original outputs for review. [Scored example images](examples/README.md) · [Test results and limitations](reports/RESULTS.md)
 
+## Team contributions
+
+- **Waver Zhao** added the module for checking the runtime environment and debugging setup issues.
+- **Li** wrote test code for the project.
+- **yangcong0168-dot** developed the image analysis component.
+
 ## Run the Windows app
 
 After setup, run `python Start_Colon_HE.py` from the repository root (or double-click the file on Windows) to check the model weights and open the local web app. Choose a color image containing one colon ring and click **Run analysis**. You can download the overlay, both segmentation masks, a CSV of connected regions, and a JSON file containing all measurements.
